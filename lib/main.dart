@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,33 +15,63 @@ class TajMahalSmsApp extends StatelessWidget {
   static const Color brand = Color(0xFF167C68);
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TAJ MAHAL SMS',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: brand),
-        scaffoldBackgroundColor: const Color(0xFFF4F7F6),
-        fontFamily: 'Roboto',
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Color(0xFF18332E),
-          centerTitle: false,
-          elevation: 0,
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'TAJ MAHAL SMS',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: brand),
+          scaffoldBackgroundColor: const Color(0xFFF4F7F6),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Colors.white,
+            foregroundColor: Color(0xFF18332E),
+            elevation: 0,
+          ),
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
         ),
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: HomePage(),
         ),
-      ),
-      home: const Directionality(
-        textDirection: TextDirection.rtl,
-        child: HomePage(),
-      ),
-    );
-  }
+      );
+}
+
+class ContactRecord {
+  const ContactRecord({
+    required this.id,
+    required this.name,
+    required this.phones,
+    required this.categories,
+  });
+
+  final String id;
+  final String name;
+  final List<String> phones;
+  final List<String> categories;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'phones': phones,
+        'categories': categories,
+      };
+
+  factory ContactRecord.fromMap(Map<String, dynamic> map) => ContactRecord(
+        id: map['id'] as String,
+        name: map['name'] as String? ?? 'بدون نام',
+        phones: (map['phones'] as List<dynamic>? ?? const [])
+            .map((value) => value.toString())
+            .toList(),
+        categories: (map['categories'] as List<dynamic>? ?? const [])
+            .map((value) => value.toString())
+            .toList(),
+      );
 }
 
 class HomePage extends StatefulWidget {
@@ -49,7 +83,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int selectedIndex = 0;
+  bool isSyncing = false;
+  String selectedCategory = 'همه';
+  String searchText = '';
+  List<ContactRecord> contacts = [];
 
+  static const categories = ['همه', 'خرید', 'کاسب', 'مالک'];
   static const pages = [
     ('داشبورد', Icons.dashboard_outlined),
     ('مخاطبان', Icons.people_alt_outlined),
@@ -59,6 +98,131 @@ class _HomePageState extends State<HomePage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadContacts();
+  }
+
+  Future<void> _loadContacts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('taj_mahal_sms_contacts');
+    if (raw == null || !mounted) return;
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      setState(() {
+        contacts = decoded
+            .map((item) => ContactRecord.fromMap(
+                  Map<String, dynamic>.from(item as Map),
+                ))
+            .toList();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      _message('اطلاعات مخاطبین ذخیره‌شده قابل خواندن نیست.');
+    }
+  }
+
+  Future<void> _saveContacts(List<ContactRecord> value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'taj_mahal_sms_contacts',
+      jsonEncode(value.map((contact) => contact.toMap()).toList()),
+    );
+  }
+
+  String _normalize(String value) => value
+      .replaceAll('ي', 'ی')
+      .replaceAll('ى', 'ی')
+      .replaceAll('ك', 'ک')
+      .replaceAll('\u200c', ' ')
+      .toLowerCase();
+
+  List<String> _classify(Contact contact) {
+    final searchable = _normalize([
+      contact.displayName ?? '',
+      ...contact.organizations.map((item) => item.organizationName),
+      ...contact.organizations.map((item) => item.jobTitle),
+    ].join(' '));
+
+    final result = <String>[];
+    if (searchable.contains('خرید')) result.add('خرید');
+    if (searchable.contains('کاسب')) result.add('کاسب');
+    if (searchable.contains('مالک')) result.add('مالک');
+    return result;
+  }
+
+  Future<void> _syncContacts() async {
+    if (isSyncing) return;
+    setState(() => isSyncing = true);
+    try {
+      final permission = await FlutterContacts.permissions
+          .request(PermissionType.read);
+      if (permission != PermissionStatus.granted) {
+        _message('مجوز دسترسی به مخاطبین داده نشد. از تنظیمات گوشی مجوز مخاطبین را فعال کنید.');
+        return;
+      }
+
+      final phoneContacts = await FlutterContacts.getAll(
+        properties: {
+          ContactProperty.name,
+          ContactProperty.phone,
+          ContactProperty.organization,
+        },
+      );
+
+      final imported = <ContactRecord>[];
+      for (final contact in phoneContacts) {
+        final categories = _classify(contact);
+        if (categories.isEmpty) continue;
+        final numbers = contact.phones
+            .map((phone) => phone.number.trim())
+            .where((number) => number.isNotEmpty)
+            .toSet()
+            .toList();
+        if (numbers.isEmpty) continue;
+
+        imported.add(ContactRecord(
+          id: contact.id ?? numbers.first,
+          name: (contact.displayName ?? '').trim().isEmpty
+              ? numbers.first
+              : contact.displayName!.trim(),
+          phones: numbers,
+          categories: categories,
+        ));
+      }
+
+      imported.sort((a, b) => a.name.compareTo(b.name));
+      await _saveContacts(imported);
+      if (!mounted) return;
+      setState(() => contacts = imported);
+      _message('دریافت انجام شد: ${imported.length} مخاطب دسته‌بندی‌شده پیدا شد.');
+    } catch (error) {
+      _message('خطا در خواندن مخاطبین: $error');
+    } finally {
+      if (mounted) setState(() => isSyncing = false);
+    }
+  }
+
+  void _message(String value) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  List<ContactRecord> get filteredContacts {
+    final query = _normalize(searchText.trim());
+    return contacts.where((contact) {
+      final categoryMatches = selectedCategory == 'همه' ||
+          contact.categories.contains(selectedCategory);
+      final textMatches = query.isEmpty ||
+          _normalize(contact.name).contains(query) ||
+          contact.phones.any((phone) => _normalize(phone).contains(query));
+      return categoryMatches && textMatches;
+    }).toList();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final current = pages[selectedIndex];
     return Scaffold(
@@ -66,13 +230,22 @@ class _HomePageState extends State<HomePage> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('TAJ MAHAL SMS', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5)),
-            Text('سامانه مدیریت پیامک املاک تاج محل', style: TextStyle(fontSize: 11, color: Colors.black54)),
+            Text('TAJ MAHAL SMS',
+                style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5)),
+            Text('سامانه مدیریت پیامک املاک تاج محل',
+                style: TextStyle(fontSize: 11, color: Colors.black54)),
           ],
         ),
       ),
       body: SafeArea(
-        child: selectedIndex == 0 ? const DashboardView() : SectionView(title: current.$1, icon: current.$2),
+        child: selectedIndex == 0
+            ? DashboardView(
+                contactCount: contacts.length,
+                onOpenContacts: () => setState(() => selectedIndex = 1),
+              )
+            : selectedIndex == 1
+                ? _contactsView()
+                : SectionView(title: current.$1, icon: current.$2),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -84,103 +257,276 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-}
 
-class DashboardView extends StatelessWidget {
-  const DashboardView({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+  Widget _contactsView() {
+    final visible = filteredContacts;
+    return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(colors: [Color(0xFF167C68), Color(0xFF35A58D)]),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
             children: [
-              Text('پنل پیامکی تاج محل', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('مدیریت مخاطبان و ارتباط هوشمند با مشتریان', style: TextStyle(color: Colors.white70)),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: isSyncing ? null : _syncContacts,
+                  icon: isSyncing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.sync),
+                  label: Text(isSyncing
+                      ? 'در حال دریافت مخاطبین...'
+                      : 'اتصال و دریافت مخاطبین گوشی'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'فقط مخاطبینی وارد می‌شوند که در نام یا عنوان شغلی آن‌ها «خرید»، «کاسب» یا «مالک» ثبت شده باشد.',
+                style: TextStyle(fontSize: 12, color: Colors.black54),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                decoration: InputDecoration(
+                  hintText: 'جست‌وجوی نام یا شماره',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onChanged: (value) => setState(() => searchText = value),
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final category in categories)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: ChoiceChip(
+                          label: Text(category == 'همه'
+                              ? 'همه (${contacts.length})'
+                              : '$category (${contacts.where((c) => c.categories.contains(category)).length})'),
+                          selected: selectedCategory == category,
+                          onSelected: (_) =>
+                              setState(() => selectedCategory = category),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        const Text('نمای کلی', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 10),
-        const Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            StatCard(label: 'کل مخاطبان', value: '۰', icon: Icons.people_outline),
-            StatCard(label: 'کمپین‌ها', value: '۰', icon: Icons.campaign_outlined),
-            StatCard(label: 'پیامک‌های ارسال‌شده', value: '۰', icon: Icons.send_outlined),
-            StatCard(label: 'ارسال ناموفق', value: '۰', icon: Icons.error_outline),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('شروع کار', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 8),
-                const Text('برای فعال‌شدن ارسال واقعی، ابتدا مخاطبان را ثبت کنید و سپس اطلاعات سرویس‌دهنده پیامکی را در تنظیمات وارد کنید.'),
-                const SizedBox(height: 12),
-                Row(children: [Icon(Icons.shield_outlined, color: TajMahalSmsApp.brand), const SizedBox(width: 8), Expanded(child: Text('اطلاعات محرمانه اتصال خارج از کد برنامه نگهداری می‌شود.', style: TextStyle(color: Colors.black54, fontSize: 12)))])
-              ],
-            ),
-          ),
+        Expanded(
+          child: visible.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.contacts_outlined,
+                            size: 52, color: Colors.black38),
+                        const SizedBox(height: 12),
+                        Text(contacts.isEmpty
+                            ? 'هنوز مخاطبی وارد نشده است.'
+                            : 'در این گروه مخاطبی پیدا نشد.'),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'دکمه اتصال و دریافت مخاطبین گوشی را بزنید.',
+                          style: TextStyle(color: Colors.black54, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  itemCount: visible.length,
+                  itemBuilder: (context, index) {
+                    final contact = visible[index];
+                    return Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: const Color(0xFFE1F2ED),
+                          child: Icon(Icons.person_outline,
+                              color: TajMahalSmsApp.brand),
+                        ),
+                        title: Text(contact.name,
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final phone in contact.phones) Text(phone),
+                            const SizedBox(height: 5),
+                            Wrap(
+                              spacing: 5,
+                              children: [
+                                for (final category in contact.categories)
+                                  Chip(
+                                    label: Text(category,
+                                        style: const TextStyle(fontSize: 11)),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        isThreeLine: true,
+                      ),
+                    );
+                  },
+                ),
         ),
       ],
     );
   }
 }
 
+class DashboardView extends StatelessWidget {
+  const DashboardView({
+    super.key,
+    required this.contactCount,
+    required this.onOpenContacts,
+  });
+
+  final int contactCount;
+  final VoidCallback onOpenContacts;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF167C68), Color(0xFF35A58D)],
+              ),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('پنل پیامکی تاج محل',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold)),
+                SizedBox(height: 8),
+                Text('مدیریت مخاطبان و ارتباط هوشمند با مشتریان',
+                    style: TextStyle(color: Colors.white70)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Text('نمای کلی',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              StatCard(
+                  label: 'مخاطبان دسته‌بندی‌شده',
+                  value: contactCount.toString(),
+                  icon: Icons.people_outline),
+              const StatCard(
+                  label: 'کمپین‌ها', value: '۰', icon: Icons.campaign_outlined),
+              const StatCard(
+                  label: 'پیامک‌های ارسال‌شده',
+                  value: '۰',
+                  icon: Icons.send_outlined),
+              const StatCard(
+                  label: 'ارسال ناموفق',
+                  value: '۰',
+                  icon: Icons.error_outline),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: onOpenContacts,
+            icon: const Icon(Icons.contacts_outlined),
+            label: const Text('ورود به دفتر مخاطبین'),
+          ),
+          const SizedBox(height: 12),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'برای دریافت مخاطبین، وارد بخش مخاطبان شوید و دسترسی مخاطبین گوشی را تأیید کنید. فقط موارد دارای برچسب خرید، کاسب یا مالک وارد برنامه می‌شوند.',
+              ),
+            ),
+          ),
+        ],
+      );
+}
+
 class StatCard extends StatelessWidget {
-  const StatCard({super.key, required this.label, required this.value, required this.icon});
+  const StatCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
   final String label;
   final String value;
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: (MediaQuery.sizeOf(context).width - 42) / 2,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, color: TajMahalSmsApp.brand),
-            const SizedBox(height: 10),
-            Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          ]),
+  Widget build(BuildContext context) => SizedBox(
+        width: (MediaQuery.sizeOf(context).width - 42) / 2,
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: TajMahalSmsApp.brand),
+                const SizedBox(height: 10),
+                Text(value,
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.bold)),
+                Text(label,
+                    style:
+                        const TextStyle(fontSize: 12, color: Colors.black54)),
+              ],
+            ),
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class SectionView extends StatelessWidget {
   const SectionView({super.key, required this.title, required this.icon});
+
   final String title;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 48, color: TajMahalSmsApp.brand),
-      const SizedBox(height: 12),
-      Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 6),
-      const Text('این بخش در مرحله توسعه تکمیل می‌شود.', style: TextStyle(color: Colors.black54)),
-    ]),
-  );
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: TajMahalSmsApp.brand),
+            const SizedBox(height: 12),
+            Text(title,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            const Text('این بخش در مرحله توسعه تکمیل می‌شود.',
+                style: TextStyle(color: Colors.black54)),
+          ],
+        ),
+      );
 }
