@@ -31,7 +31,7 @@ jobs:
           if permission not in content:
               content = content.replace('<manifest', '<manifest', 1)
               marker = 'xmlns:android="http://schemas.android.com/apk/res/android">'
-              content = content.replace(marker, marker + '\\n    ' + permission, 1)
+              content = content.replace(marker, marker + '\n    ' + permission, 1)
               path.write_text(content)
           PY
       - name: Install dependencies
