@@ -140,7 +140,7 @@ class _HomePageState extends State<HomePage> {
   List<String> _classify(Contact contact) {
     final searchable = _normalize([
       contact.displayName ?? '',
-      ...contact.organizations.map((item) => item.organizationName),
+      ...contact.organizations.map((item) => item.name),
       ...contact.organizations.map((item) => item.jobTitle),
     ].join(' '));
 
