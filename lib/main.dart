@@ -8,11 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const TajMahalSmsApp());
+  runApp(const TajMahalStudioApp());
 }
 
-class TajMahalSmsApp extends StatelessWidget {
-  const TajMahalSmsApp({super.key});
+class TajMahalStudioApp extends StatelessWidget {
+  const TajMahalStudioApp({super.key});
 
   static const Color brand = Color(0xFF167C68);
 
@@ -120,7 +120,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _loadContacts() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('taj_mahal_sms_contacts');
+    final raw = prefs.getString('taj_mahal_studio_contacts') ?? prefs.getString('taj_mahal_sms_contacts');
+    if (raw != null && prefs.getString('taj_mahal_studio_contacts') == null) {
+      await prefs.setString('taj_mahal_studio_contacts', raw);
+      await prefs.remove('taj_mahal_sms_contacts');
+    }
     if (raw == null || !mounted) return;
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
@@ -140,7 +144,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _saveContacts(List<ContactRecord> value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      'taj_mahal_sms_contacts',
+      'taj_mahal_studio_contacts',
       jsonEncode(value.map((contact) => contact.toMap()).toList()),
     );
   }
@@ -380,7 +384,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         leading: CircleAvatar(
                           backgroundColor: const Color(0xFFE1F2ED),
                           child: Icon(Icons.person_outline,
-                              color: TajMahalSmsApp.brand),
+                              color: TajMahalStudioApp.brand),
                         ),
                         title: Text(contact.name,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -506,7 +510,7 @@ class StatCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, color: TajMahalSmsApp.brand),
+                Icon(icon, color: TajMahalStudioApp.brand),
                 const SizedBox(height: 10),
                 Text(value,
                     style: const TextStyle(
@@ -532,7 +536,7 @@ class SectionView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: TajMahalSmsApp.brand),
+            Icon(icon, size: 48, color: TajMahalStudioApp.brand),
             const SizedBox(height: 12),
             Text(title,
                 style:
