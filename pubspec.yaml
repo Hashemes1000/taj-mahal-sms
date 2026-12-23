@@ -1,5 +1,5 @@
 name: taj_mahal_sms
-description: TAJ MAHAL STUDIO - Persian real-estate marketing and SMS app.
+description: TAJ MAHAL STUDIO - real-estate contacts, craftsmen network and poster studio.
 publish_to: 'none'
 version: 0.2.1+4
 environment:
@@ -12,6 +12,8 @@ dependencies:
   image_picker: ^1.2.1
   path_provider: ^2.1.5
   share_plus: ^10.1.4
+  call_log: ^4.0.0
+  permission_handler: ^11.3.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
