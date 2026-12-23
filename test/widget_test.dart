@@ -1,17 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taj_mahal_sms/main.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
-
-  testWidgets('dashboard opens with Persian branding', (tester) async {
-    await tester.pumpWidget(const TajMahalSmsApp());
+  testWidgets('studio opens directly on property poster maker', (tester) async {
+    await tester.pumpWidget(const TajMahalStudioApp());
     await tester.pumpAndSettle();
-    expect(find.text('TAJ MAHAL SMS'), findsOneWidget);
-    expect(find.text('پنل پیامکی تاج محل'), findsOneWidget);
-    expect(find.text('ورود به دفتر مخاطبین'), findsOneWidget);
+    expect(find.text('TAJ MAHAL STUDIO'), findsOneWidget);
+    expect(find.text('ساخت پوستر فایل ملک'), findsOneWidget);
+    expect(find.text('انتخاب چند عکس از گالری'), findsOneWidget);
   });
 }
