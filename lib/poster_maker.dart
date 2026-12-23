@@ -226,6 +226,15 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         child: Icon(Icons.home_work_outlined, size: 62, color: _current.text.withOpacity(.65)));
     }
     final count = _photos.length;
+    Widget stripFrom(int start, double height) => SizedBox(
+      height: height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal, itemCount: count - start,
+        separatorBuilder: (_, __) => const SizedBox(width: 5),
+        itemBuilder: (context, index) => SizedBox(
+          width: 112, child: photo(start + index, height: height)),
+      ),
+    );
     Widget rowOf(int start, int end, double height) => SizedBox(
       height: height,
       child: Row(children: List.generate(end - start, (offset) => Expanded(
@@ -257,16 +266,21 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
           if (count > 3) ...[const SizedBox(height: 5), rowOf(3, count, 65)],
         ]);
       case 3:
-        return rowOf(0, count < 3 ? count : 3, 125);
+        return GridView.count(
+          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4,
+          childAspectRatio: 1.15,
+          children: List.generate(count, (i) => photo(i)),
+        );
       case 4:
         return Column(children: [
           photo(0, height: 180),
-          if (count > 1) ...[const SizedBox(height: 5), rowOf(1, count < 5 ? count : 5, 90)],
+          if (count > 1) ...[const SizedBox(height: 5), stripFrom(1, 90)],
         ]);
       case 5:
         return Column(children: [
           photo(0, height: 205),
-          if (count > 1) ...[const SizedBox(height: 5), rowOf(1, count < 3 ? count : 3, 90)],
+          if (count > 1) ...[const SizedBox(height: 5), stripFrom(1, 90)],
         ]);
       default:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
