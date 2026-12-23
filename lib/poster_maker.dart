@@ -479,40 +479,59 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         ),
       );
 
+  // Keep the photo collage inside a predictable area so changing layouts
+  // cannot push the poster's text and property details out of the preview.
+  Widget _posterPhotoGrid() => SizedBox(
+        height: 220,
+        width: double.infinity,
+        child: ClipRect(
+          child: LayoutBuilder(
+            builder: (context, constraints) => FittedBox(
+              fit: BoxFit.contain,
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: constraints.maxWidth,
+                child: _photoGrid(),
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _posterBody() {
     final style = _current;
     final borderRadius = _design == 7 ? 3.0 : (_design == 9 ? 0.0 : 18.0);
     final children = <Widget>[];
     switch (_design) {
       case 0: // Tiffany
-        children.addAll([_brandLine(), const SizedBox(height: 9), _photoGrid(), const SizedBox(height: 9), _details()]);
+        children.addAll([_brandLine(), const SizedBox(height: 9), _posterPhotoGrid(), const SizedBox(height: 9), _details()]);
         break;
       case 1: // Charcoal
-        children.addAll([Align(alignment: Alignment.centerRight, child: _brandLine()), const SizedBox(height: 8), _photoGrid(), const Spacer(), _details(compact: true)]);
+        children.addAll([Align(alignment: Alignment.centerRight, child: _brandLine()), const SizedBox(height: 8), _posterPhotoGrid(), const Spacer(), _details(compact: true)]);
         break;
       case 2: // Light classic
-        children.addAll([Text('فرصت ویژه خرید', textAlign: TextAlign.center, style: TextStyle(color: style.accent, fontWeight: FontWeight.w900, fontSize: 19)), const SizedBox(height: 7), _photoGrid(), const SizedBox(height: 8), _details(), const Spacer(), _brandLine(compact: true)]);
+        children.addAll([Text('فرصت ویژه خرید', textAlign: TextAlign.center, style: TextStyle(color: style.accent, fontWeight: FontWeight.w900, fontSize: 19)), const SizedBox(height: 7), _posterPhotoGrid(), const SizedBox(height: 8), _details(), const Spacer(), _brandLine(compact: true)]);
         break;
       case 3: // Gold VIP
-        children.addAll([Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(border: Border.all(color: style.accent, width: 1.5)), child: _brandLine()), const SizedBox(height: 9), _photoGrid(), const SizedBox(height: 8), _details(), const Spacer(), Text('EXCLUSIVE PROPERTY', style: TextStyle(color: style.accent, letterSpacing: 2, fontSize: 8, fontWeight: FontWeight.bold))]);
+        children.addAll([Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(border: Border.all(color: style.accent, width: 1.5)), child: _brandLine()), const SizedBox(height: 9), _posterPhotoGrid(), const SizedBox(height: 8), _details(), const Spacer(), Text('EXCLUSIVE PROPERTY', style: TextStyle(color: style.accent, letterSpacing: 2, fontSize: 8, fontWeight: FontWeight.bold))]);
         break;
       case 4: // Black and gold
-        children.addAll([Row(children: [Icon(Icons.diamond_outlined, color: style.accent), const SizedBox(width: 6), Expanded(child: _brandLine())]), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 8), Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(border: Border.all(color: style.accent)), child: _details(compact: true))]);
+        children.addAll([Row(children: [Icon(Icons.diamond_outlined, color: style.accent), const SizedBox(width: 6), Expanded(child: _brandLine())]), const SizedBox(height: 8), _posterPhotoGrid(), const SizedBox(height: 8), Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(border: Border.all(color: style.accent)), child: _details(compact: true))]);
         break;
       case 5: // White and gold
-        children.addAll([Text('THE PROPERTY COLLECTION', textAlign: TextAlign.center, style: TextStyle(color: style.accent, letterSpacing: 1.8, fontSize: 8)), const SizedBox(height: 5), _photoGrid(), const SizedBox(height: 9), _details(), const Spacer(), Divider(color: style.accent), _brandLine(compact: true)]);
+        children.addAll([Text('THE PROPERTY COLLECTION', textAlign: TextAlign.center, style: TextStyle(color: style.accent, letterSpacing: 1.8, fontSize: 8)), const SizedBox(height: 5), _posterPhotoGrid(), const SizedBox(height: 9), _details(), const Spacer(), Divider(color: style.accent), _brandLine(compact: true)]);
         break;
       case 6: // Navy silver
-        children.addAll([Row(children: [Expanded(child: _brandLine()), Icon(Icons.apartment, color: style.accent, size: 25)]), const SizedBox(height: 8), _photoGrid(), const Spacer(), _details(), const SizedBox(height: 8), Divider(color: style.accent)]);
+        children.addAll([Row(children: [Expanded(child: _brandLine()), Icon(Icons.apartment, color: style.accent, size: 25)]), const SizedBox(height: 8), _posterPhotoGrid(), const Spacer(), _details(), const SizedBox(height: 8), Divider(color: style.accent)]);
         break;
       case 7: // Emerald
-        children.addAll([Container(padding: const EdgeInsets.symmetric(vertical: 7), decoration: BoxDecoration(color: style.accent.withOpacity(.16), borderRadius: BorderRadius.circular(8)), child: _brandLine()), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 8), _details(), const Spacer(), Icon(Icons.auto_awesome, color: style.accent)]);
+        children.addAll([Container(padding: const EdgeInsets.symmetric(vertical: 7), decoration: BoxDecoration(color: style.accent.withOpacity(.16), borderRadius: BorderRadius.circular(8)), child: _brandLine()), const SizedBox(height: 8), _posterPhotoGrid(), const SizedBox(height: 8), _details(), const Spacer(), Icon(Icons.auto_awesome, color: style.accent)]);
         break;
       case 8: // Minimal
-        children.addAll([Align(alignment: Alignment.centerRight, child: Text('تاج محل پونک', style: TextStyle(color: style.accent, fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.bold))), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 10), _details(), const Spacer(), Divider(color: style.accent), _brandLine(compact: true)]);
+        children.addAll([Align(alignment: Alignment.centerRight, child: Text('تاج محل پونک', style: TextStyle(color: style.accent, fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.bold))), const SizedBox(height: 8), _posterPhotoGrid(), const SizedBox(height: 10), _details(), const Spacer(), Divider(color: style.accent), _brandLine(compact: true)]);
         break;
       default: // Editorial magazine
-        children.addAll([Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: Text('PROPERTY\nJOURNAL', style: TextStyle(color: style.accent, fontSize: 16, height: .95, fontWeight: FontWeight.w900, letterSpacing: 1.1))), Expanded(child: Align(alignment: Alignment.centerLeft, child: _brandLine(compact: true)))]), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 8), Text(_location.text.trim().isEmpty ? 'پیشنهاد ویژه تاج محل' : _location.text.trim(), style: TextStyle(color: style.text, fontSize: 20, fontWeight: FontWeight.w900)), const SizedBox(height: 4), _details(compact: true), const Spacer(), Divider(color: style.accent), const SizedBox.shrink()]);
+        children.addAll([Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: Text('PROPERTY\nJOURNAL', style: TextStyle(color: style.accent, fontSize: 16, height: .95, fontWeight: FontWeight.w900, letterSpacing: 1.1))), Expanded(child: Align(alignment: Alignment.centerLeft, child: _brandLine(compact: true)))]), const SizedBox(height: 8), _posterPhotoGrid(), const SizedBox(height: 8), Text(_location.text.trim().isEmpty ? 'پیشنهاد ویژه تاج محل' : _location.text.trim(), style: TextStyle(color: style.text, fontSize: 20, fontWeight: FontWeight.w900)), const SizedBox(height: 4), _details(compact: true), const Spacer(), Divider(color: style.accent), const SizedBox.shrink()]);
     }
 
     return Container(
