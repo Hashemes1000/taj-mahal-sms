@@ -18,8 +18,8 @@ void main() {
   });
 
   testWidgets('poster collage selector updates selected layout', (tester) async {
-    await tester.view.physicalSize = const Size(900, 1800);
-    await tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 1800);
+    tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const MaterialApp(
       home: Directionality(
         textDirection: TextDirection.rtl,
