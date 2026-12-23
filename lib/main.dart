@@ -111,8 +111,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted && !isSyncing) _syncContacts();
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state == AppLifecycleState.resumed && mounted && !isSyncing) {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('taj_mahal_contacts_sync_enabled') == true) _syncContacts();
+    }
   }
 
   Future<void> _loadContacts() async {
@@ -174,6 +177,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _message('مجوز دسترسی به مخاطبین داده نشد. از تنظیمات گوشی مجوز مخاطبین را فعال کنید.');
         return;
       }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('taj_mahal_contacts_sync_enabled', true);
 
       final phoneContacts = await FlutterContacts.getAll(
         properties: {
