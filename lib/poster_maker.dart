@@ -215,61 +215,71 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       );
 
   Widget _photoGrid() {
-    Widget photo(int index, {double? width, double? height}) => ClipRRect(
+    Widget photo(int index, {double? height}) => ClipRRect(
       borderRadius: BorderRadius.circular(5),
-      child: Image.file(_photos[index], width: width, height: height, fit: BoxFit.cover),
+      child: Image.file(_photos[index], width: double.infinity, height: height, fit: BoxFit.cover),
     );
     if (_photos.isEmpty) {
-      return Container(color: Colors.black12, width: double.infinity, height: 220,
+      return Container(height: 220, color: Colors.black12,
         child: Icon(Icons.home_work_outlined, size: 62, color: _current.text.withOpacity(.65)));
     }
     final count = _photos.length;
+    Widget rowOf(int start, int end, double height) => SizedBox(
+      height: height,
+      child: Row(children: List.generate(end - start, (offset) => Expanded(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 4),
+          child: photo(start + offset, height: height),
+        ),
+      ))),
+    );
     switch (_collage) {
       case 1:
-        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: 1.35,
-          children: [for (var i=0; i<count; i++) photo(i)]);
+        return GridView.count(
+          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2, mainAxisSpacing: 5, crossAxisSpacing: 5,
+          childAspectRatio: 1.35,
+          children: List.generate(count, (i) => photo(i)),
+        );
       case 2:
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (count > 1) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (count == 1) return photo(0, height: 210);
+        return Column(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(flex: 3, child: photo(0, height: 190)),
             const SizedBox(width: 5),
             Expanded(flex: 2, child: Column(children: [
-              photo(1, height: 92), if (count > 2) ...[const SizedBox(height: 5), photo(2, height: 92)]
+              photo(1, height: 92),
+              if (count > 2) ...[const SizedBox(height: 5), photo(2, height: 92)],
             ])),
-          ]) else photo(0, height: 210),
-          if (count > 3) ...[const SizedBox(height: 5), SizedBox(height: 65,
-            child: Row(children: [for (var i=3;i<count;i++) Expanded(child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i))))]))],
+          ]),
+          if (count > 3) ...[const SizedBox(height: 5), rowOf(3, count, 65)],
         ]);
       case 3:
-        return SizedBox(height: 125, child: Row(children: [
-          for (var i=0;i<count && i<3;i++) Expanded(child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i))),
-        ]));
+        return rowOf(0, count < 3 ? count : 3, 125);
       case 4:
         return Column(children: [
           photo(0, height: 180),
-          if (count > 1) ...[const SizedBox(height: 5), Row(children: [
-            for (var i=1;i<count && i<5;i++) Expanded(child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i, height: 90))),
-          ])],
+          if (count > 1) ...[const SizedBox(height: 5), rowOf(1, count < 5 ? count : 5, 90)],
         ]);
       case 5:
         return Column(children: [
           photo(0, height: 205),
-          if (count > 1) ...[const SizedBox(height: 5), Row(children: [
-            for (var i=1;i<count && i<3;i++) Expanded(child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i, height: 90))),
-          ])],
+          if (count > 1) ...[const SizedBox(height: 5), rowOf(1, count < 3 ? count : 3, 90)],
         ]);
       default:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           photo(0, height: 220),
-          if (count > 1) ...[const SizedBox(height: 5), SizedBox(height: 76,
-            child: ListView.separated(scrollDirection: Axis.horizontal, itemCount: count-1,
+          if (count > 1) ...[
+            const SizedBox(height: 5),
+            SizedBox(height: 76, child: ListView.separated(
+              scrollDirection: Axis.horizontal, itemCount: count - 1,
               separatorBuilder: (_, __) => const SizedBox(width: 5),
-              itemBuilder: (context, index) => photo(index+1, width: 104, height: 76)))],
+              itemBuilder: (context, index) => ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.file(_photos[index + 1], width: 104, height: 76, fit: BoxFit.cover),
+              ),
+            )),
+          ],
         ]);
     }
   }
