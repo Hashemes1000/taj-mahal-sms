@@ -35,6 +35,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   final _features = TextEditingController(text: 'فول امکانات');
   final List<File> _photos = [];
   int _style = 0;
+  int _collage = 0;
   bool _busy = false;
   String? _savedPath;
 
@@ -160,6 +161,57 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         onChanged: (_) => setState(() => _savedPath = null),
       );
 
+  static const _collageNames = [
+    'شبکه‌ای',
+    'عکس شاخص چپ',
+    'عکس شاخص بالا',
+    'نامتقارن',
+    'ردیفی',
+    'مجله‌ای',
+  ];
+
+  List<Rect> _collageRects(int count) {
+    // Rect coordinates are normalized to the collage canvas.
+    if (count == 1) return const [Rect.fromLTWH(0, 0, 1, 1)];
+    if (count > 6) {
+      final columns = _collage == 4 ? count : 2;
+      final rows = (count / columns).ceil();
+      return List.generate(count, (i) {
+        final col = i % columns;
+        final row = i ~/ columns;
+        return Rect.fromLTWH(col / columns, row / rows, 1 / columns, 1 / rows);
+      });
+    }
+    switch (_collage) {
+      case 1: // Hero image on the left
+        if (count == 2) return const [Rect.fromLTWH(0,0,.66,1), Rect.fromLTWH(.67,0,.33,1)];
+        if (count == 3) return const [Rect.fromLTWH(0,0,.64,1), Rect.fromLTWH(.65,0,.35,.495), Rect.fromLTWH(.65,.505,.35,.495)];
+        return const [Rect.fromLTWH(0,0,.62,1), Rect.fromLTWH(.63,0,.37,.33), Rect.fromLTWH(.63,.34,.37,.32), Rect.fromLTWH(.63,.67,.37,.33)];
+      case 2: // Hero image on top
+        if (count == 2) return const [Rect.fromLTWH(0,0,1,.65), Rect.fromLTWH(0,.66,1,.34)];
+        if (count == 3) return const [Rect.fromLTWH(0,0,1,.62), Rect.fromLTWH(0,.63,.495,.37), Rect.fromLTWH(.505,.63,.495,.37)];
+        return const [Rect.fromLTWH(0,0,1,.58), Rect.fromLTWH(0,.59,.495,.41), Rect.fromLTWH(.505,.59,.245,.41), Rect.fromLTWH(.76,.59,.24,.41)];
+      case 3: // Editorial asymmetric
+        if (count == 2) return const [Rect.fromLTWH(0,0,.55,1), Rect.fromLTWH(.56,0,.44,1)];
+        if (count == 3) return const [Rect.fromLTWH(0,0,.55,.58), Rect.fromLTWH(.56,0,.44,1), Rect.fromLTWH(0,.59,.55,.41)];
+        return const [Rect.fromLTWH(0,0,.55,.58), Rect.fromLTWH(.56,0,.44,.49), Rect.fromLTWH(0,.59,.27,.41), Rect.fromLTWH(.28,.59,.27,.41)];
+      case 4: // Horizontal strips
+        return List.generate(count, (i) => Rect.fromLTWH(0, i / count, 1, 1 / count));
+      case 5: // Magazine mosaic
+        if (count == 2) return const [Rect.fromLTWH(0,0,.7,1), Rect.fromLTWH(.71,0,.29,1)];
+        if (count == 3) return const [Rect.fromLTWH(0,0,.7,1), Rect.fromLTWH(.71,0,.29,.495), Rect.fromLTWH(.71,.505,.29,.495)];
+        return const [Rect.fromLTWH(0,0,.7,.66), Rect.fromLTWH(.71,0,.29,.66), Rect.fromLTWH(0,.67,.33,.33), Rect.fromLTWH(.34,.67,.33,.33), Rect.fromLTWH(.68,.67,.32,.33)];
+      default: // Equal grid
+        final columns = count == 2 ? 2 : (count <= 4 ? 2 : 3);
+        final rows = (count / columns).ceil();
+        return List.generate(count, (i) {
+          final col = i % columns;
+          final row = i ~/ columns;
+          return Rect.fromLTWH(col / columns, row / rows, 1 / columns, 1 / rows);
+        });
+    }
+  }
+
   Widget _photoGrid() {
     if (_photos.isEmpty) {
       return Container(
@@ -169,45 +221,52 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
             size: 62, color: _current.text.withOpacity(.65)),
       );
     }
-    final count = _photos.length;
-    final rows = (count / 2).ceil();
-    final rowHeight = count == 1 ? 180.0 : (count <= 4 ? 82.0 : (count <= 6 ? 58.0 : 39.0));
-    return SizedBox(
-      height: count == 1 ? 180 : rows * rowHeight + (rows - 1) * 4,
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: count,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: count == 1 ? 1 : 2,
-          crossAxisSpacing: 4,
-          mainAxisSpacing: 4,
-          mainAxisExtent: rowHeight,
-        ),
-        itemBuilder: (context, index) => ClipRRect(
-          borderRadius: BorderRadius.circular(_current.layout == 8 ? 2 : 8),
+    final rects = _collageRects(_photos.length);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SizedBox(
+          width: constraints.maxWidth,
+          height: constraints.maxWidth * .72,
           child: Stack(
-            fit: StackFit.expand,
+            clipBehavior: Clip.hardEdge,
             children: [
-              Image.file(_photos[index], fit: BoxFit.cover),
-              if (index == 0)
+              for (var index = 0; index < _photos.length; index++)
                 Positioned(
-                  right: 4,
-                  top: 4,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: _current.accent,
-                      borderRadius: BorderRadius.circular(5),
+                  left: rects[index].left * constraints.maxWidth,
+                  top: rects[index].top * constraints.maxWidth * .72,
+                  width: rects[index].width * constraints.maxWidth,
+                  height: rects[index].height * constraints.maxWidth * .72,
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(_current.layout == 8 ? 2 : 8),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.file(_photos[index], fit: BoxFit.cover),
+                          if (index == 0)
+                            Positioned(
+                              right: 4,
+                              top: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: _current.accent,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text('عکس اصلی',
+                                  style: TextStyle(color: _current.colors.first, fontSize: 8, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                    child: Text('عکس اصلی',
-                        style: TextStyle(color: _current.colors.first, fontSize: 8, fontWeight: FontWeight.bold)),
                   ),
                 ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -387,6 +446,25 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
                 label: Text(_styles[i].name),
                 selected: _style == i,
                 onSelected: _busy ? null : (_) => setState(() { _style = i; _savedPath = null; }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        const Text('انتخاب مدل کلاژ عکس‌ها', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 7,
+          runSpacing: 7,
+          children: [
+            for (var i = 0; i < _collageNames.length; i++)
+              ChoiceChip(
+                avatar: Icon(
+                  [Icons.grid_view, Icons.view_sidebar, Icons.view_agenda, Icons.dashboard_customize, Icons.view_stream, Icons.auto_awesome_mosaic][i],
+                  size: 16,
+                ),
+                label: Text(_collageNames[i]),
+                selected: _collage == i,
+                onSelected: _busy ? null : (_) => setState(() { _collage = i; _savedPath = null; }),
               ),
           ],
         ),
