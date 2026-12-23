@@ -67,6 +67,34 @@ void main() {
     }
   });
 
+
+  testWidgets('poster draft and collage selection survive switching to craftsmen', (tester) async {
+    tester.view.physicalSize = const Size(900, 1800);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const TajMahalStudioApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('پوستر ساز').last);
+    await tester.pumpAndSettle();
+    final collage = find.widgetWithText(ChoiceChip, 'شبکه‌ای منظم');
+    await tester.ensureVisible(collage);
+    await tester.tap(collage);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(collage).selected, isTrue);
+
+    await tester.tap(find.text('کاسب‌ها').last);
+    await tester.pumpAndSettle();
+    expect(find.text('دفتر کاسب‌ها'), findsOneWidget);
+
+    await tester.tap(find.text('پوستر ساز').last);
+    await tester.pumpAndSettle();
+    final restored = find.widgetWithText(ChoiceChip, 'شبکه‌ای منظم');
+    expect(tester.widget<ChoiceChip>(restored).selected, isTrue);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
   testWidgets('studio navigation includes craftsmen and no SMS panel', (tester) async {
     await tester.pumpWidget(const TajMahalStudioApp());
     await tester.pumpAndSettle();
