@@ -64,6 +64,7 @@ class PropertyPhotoCollage extends StatelessWidget {
       );
     }
     final count = photos.length;
+    final compact = count > 6;
     Widget hero(int index, double height) => SizedBox(
       height: height,
       child: ClipRRect(
@@ -74,7 +75,7 @@ class PropertyPhotoCollage extends StatelessWidget {
     Widget layoutBody;
     switch (layout) {
       case 1:
-        layoutBody = _thumbs(List.generate(count, (i) => i), columns: 3, height: 76);
+        layoutBody = _thumbs(List.generate(count, (i) => i), columns: 3, height: compact ? 54 : 76);
         break;
       case 2:
         if (count == 1) {
@@ -82,7 +83,7 @@ class PropertyPhotoCollage extends StatelessWidget {
         } else {
           layoutBody = Column(children: [
             SizedBox(
-              height: 180,
+              height: compact ? 145 : 180,
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(flex: 3, child: _tile(0)),
                 const SizedBox(width: 5),
@@ -97,13 +98,13 @@ class PropertyPhotoCollage extends StatelessWidget {
             ),
             if (count > 3) ...[
               const SizedBox(height: 5),
-              _thumbs(List.generate(count - 3, (i) => i + 3), columns: 3, height: 58),
+              _thumbs(List.generate(count - 3, (i) => i + 3), columns: 3, height: compact ? 42 : 58),
             ],
           ]);
         }
         break;
       case 3:
-        layoutBody = _thumbs(List.generate(count, (i) => i), columns: 3, height: 70);
+        layoutBody = _thumbs(List.generate(count, (i) => i), columns: 3, height: compact ? 50 : 70);
         break;
       case 4:
         if (count == 1) {
@@ -111,7 +112,7 @@ class PropertyPhotoCollage extends StatelessWidget {
         } else {
           layoutBody = Column(children: [
             SizedBox(
-              height: 145,
+              height: compact ? 125 : 145,
               child: Row(children: [
                 Expanded(child: _tile(0)),
                 const SizedBox(width: 5),
@@ -120,26 +121,26 @@ class PropertyPhotoCollage extends StatelessWidget {
             ),
             if (count > 2) ...[
               const SizedBox(height: 5),
-              _thumbs(List.generate(count - 2, (i) => i + 2), columns: 3, height: 58),
+              _thumbs(List.generate(count - 2, (i) => i + 2), columns: 3, height: compact ? 42 : 58),
             ],
           ]);
         }
         break;
       case 5:
         layoutBody = Column(children: [
-          hero(0, 205),
+          hero(0, compact ? 150 : 205),
           if (count > 1) ...[
             const SizedBox(height: 5),
-            _thumbs(List.generate(count - 1, (i) => i + 1), columns: 4, height: 54),
+            _thumbs(List.generate(count - 1, (i) => i + 1), columns: 4, height: compact ? 42 : 54),
           ],
         ]);
         break;
       default:
         layoutBody = Column(children: [
-          hero(0, 220),
+          hero(0, compact ? 150 : 220),
           if (count > 1) ...[
             const SizedBox(height: 5),
-            _thumbs(List.generate(count - 1, (i) => i + 1), columns: 3, height: 58),
+            _thumbs(List.generate(count - 1, (i) => i + 1), columns: 3, height: compact ? 42 : 58),
           ],
         ]);
     }
