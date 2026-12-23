@@ -36,6 +36,8 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   final _features = TextEditingController(text: 'فول امکانات');
   final List<File> _photos = [];
   int _style = 0;
+  int _collage = 0;
+  static const _collages = ['عکس اصلی بزرگ', 'شبکه‌ای منظم', 'مجله‌ای نامتقارن', 'سه‌تایی افقی', 'قاب دو ستونه', 'عکس اصلی و دو فرعی'];
   bool _busy = false;
   String? _savedPath;
 
@@ -50,6 +52,17 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
     _PosterStyle('سبز زمردی', [Color(0xFF073F35), Color(0xFF16745D)], Color(0xFFB7D9A7), Colors.white, 7),
     _PosterStyle('مینیمال مدرن', [Color(0xFFF7F8F7), Color(0xFFE8ECEA)], Color(0xFF315D53), Color(0xFF1E2A26), 8),
     _PosterStyle('مجله‌ای لاکچری', [Color(0xFFEEE8DC), Color(0xFFD8CBB7)], Color(0xFF806443), Color(0xFF29251F), 9),
+    _PosterStyle('زمردی و طلایی', [Color(0xFF063D32), Color(0xFF146B50)], Color(0xFFD9B86C), Colors.white, 7),
+    _PosterStyle('زرشکی و شامپاینی', [Color(0xFF4A1728), Color(0xFF7C3547)], Color(0xFFE9D3AE), Colors.white, 3),
+    _PosterStyle('ذغالی و مسی', [Color(0xFF202326), Color(0xFF45403B)], Color(0xFFD18A5A), Colors.white, 4),
+    _PosterStyle('تیفانی روشن', [Color(0xFFE4F8F3), Color(0xFFB5E5D9)], Color(0xFF167C68), Color(0xFF173B34), 0),
+    _PosterStyle('آبی کبالت', [Color(0xFF102E68), Color(0xFF315CA8)], Color(0xFFE8C96C), Colors.white, 6),
+    _PosterStyle('بژ و خاکی', [Color(0xFFF0E6D6), Color(0xFFD4C1A5)], Color(0xFF80684B), Color(0xFF332B22), 2),
+    _PosterStyle('سبز جنگلی و عاجی', [Color(0xFF183D32), Color(0xFF456B58)], Color(0xFFF1EAD9), Colors.white, 7),
+    _PosterStyle('یاسی ملایم', [Color(0xFFE8E1F0), Color(0xFFCFC1E0)], Color(0xFF725A91), Color(0xFF30263C), 8),
+    _PosterStyle('آبی ساحلی', [Color(0xFFE5F0F5), Color(0xFFB9D2DF)], Color(0xFF32657B), Color(0xFF1E3540), 5),
+    _PosterStyle('خاکستری و زرد', [Color(0xFF292D32), Color(0xFF515961)], Color(0xFFE7C85E), Colors.white, 1),
+    _PosterStyle('رزگلد', [Color(0xFF4C3433), Color(0xFF8A625D)], Color(0xFFE7B7A9), Colors.white, 3),
   ];
 
   _PosterStyle get _current => _styles[_style];
@@ -202,50 +215,63 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       );
 
   Widget _photoGrid() {
-    if (_photos.isEmpty) {
-      return Container(
-        color: Colors.black12,
-        width: double.infinity,
-        height: 220,
-        child: Icon(Icons.home_work_outlined,
-            size: 62, color: _current.text.withOpacity(.65)),
-      );
-    }
-    // The first photo is the hero image; all remaining photos form a compact strip.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(5),
-          child: Image.file(
-            _photos.first,
-            width: double.infinity,
-            height: 220,
-            fit: BoxFit.cover,
-          ),
-        ),
-        if (_photos.length > 1) ...[
-          const SizedBox(height: 5),
-          SizedBox(
-            height: 76,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _photos.length - 1,
-              separatorBuilder: (_, __) => const SizedBox(width: 5),
-              itemBuilder: (context, index) => ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image.file(
-                  _photos[index + 1],
-                  width: 104,
-                  height: 76,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
+    Widget photo(int index, {double? width, double? height}) => ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: Image.file(_photos[index], width: width, height: height, fit: BoxFit.cover),
     );
+    if (_photos.isEmpty) {
+      return Container(color: Colors.black12, width: double.infinity, height: 220,
+        child: Icon(Icons.home_work_outlined, size: 62, color: _current.text.withOpacity(.65)));
+    }
+    final count = _photos.length;
+    switch (_collage) {
+      case 1:
+        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2, mainAxisSpacing: 5, crossAxisSpacing: 5, childAspectRatio: 1.35,
+          children: [for (var i=0; i<count; i++) photo(i)]);
+      case 2:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (count > 1) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(flex: 3, child: photo(0, height: 190)),
+            const SizedBox(width: 5),
+            Expanded(flex: 2, child: Column(children: [
+              photo(1, height: 92), if (count > 2) ...[const SizedBox(height: 5), photo(2, height: 92)]
+            ])),
+          ]) else photo(0, height: 210),
+          if (count > 3) ...[const SizedBox(height: 5), SizedBox(height: 65,
+            child: Row(children: [for (var i=3;i<count;i++) Expanded(child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i))))]))],
+        ]);
+      case 3:
+        return SizedBox(height: 125, child: Row(children: [
+          for (var i=0;i<count && i<3;i++) Expanded(child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i))),
+        ]));
+      case 4:
+        return Column(children: [
+          photo(0, height: 180),
+          if (count > 1) ...[const SizedBox(height: 5), Row(children: [
+            for (var i=1;i<count && i<5;i++) Expanded(child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i, height: 90))),
+          ])],
+        ]);
+      case 5:
+        return Column(children: [
+          photo(0, height: 205),
+          if (count > 1) ...[const SizedBox(height: 5), Row(children: [
+            for (var i=1;i<count && i<3;i++) Expanded(child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4), child: photo(i, height: 90))),
+          ])],
+        ]);
+      default:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          photo(0, height: 220),
+          if (count > 1) ...[const SizedBox(height: 5), SizedBox(height: 76,
+            child: ListView.separated(scrollDirection: Axis.horizontal, itemCount: count-1,
+              separatorBuilder: (_, __) => const SizedBox(width: 5),
+              itemBuilder: (context, index) => photo(index+1, width: 104, height: 76)))],
+        ]);
+    }
   }
 
   Widget _details({bool compact = false}) {
@@ -432,6 +458,8 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         const SizedBox(height: 8),
         _field('امکانات / ویژگی شاخص', _features),
         const SizedBox(height: 12),
+        const Text('انتخاب رنگ و هویت بصری', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
         const Text('انتخاب سبک طراحی', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Wrap(
@@ -447,6 +475,14 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
               ),
           ],
         ),
+        const SizedBox(height: 12),
+        const Text('انتخاب کلاژ عکس‌ها', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 7),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          for (var i=0;i<_collages.length;i++)
+            ChoiceChip(label: Text(_collages[i]), selected: _collage==i,
+              onSelected: _busy ? null : (_) => setState(() { _collage=i; _savedPath=null; })),
+        ]),
         const SizedBox(height: 14),
         RepaintBoundary(
           key: _captureKey,
