@@ -51,7 +51,61 @@ jobs:
               source, count = re.subn(r'(?m)^package\s+[\w.]+', "package " + expected, source, count=1)
               if count != 1:
                   raise SystemExit(f"Could not update package declaration in {activity}")
-              activity.write_text(source)
+              if activity.suffix == ".kt":
+                  activity.write_text("""package com.tajmahal.studio
+
+import android.provider.CallLog
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tajmahal.studio/call_log")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "outgoingCalls") {
+                    result.notImplemented()
+                } else {
+                    try {
+                        val rows = mutableListOf<Map<String, Any?>>()
+                        val projection = arrayOf(
+                            CallLog.Calls.NUMBER,
+                            CallLog.Calls.DATE,
+                            CallLog.Calls.DURATION
+                        )
+                        val cursor = contentResolver.query(
+                            CallLog.Calls.CONTENT_URI,
+                            projection,
+                            CallLog.Calls.TYPE + "=?",
+                            arrayOf(CallLog.Calls.OUTGOING_TYPE.toString()),
+                            CallLog.Calls.DATE + " DESC"
+                        )
+                        cursor?.use {
+                            val numberIndex = it.getColumnIndexOrThrow(CallLog.Calls.NUMBER)
+                            val dateIndex = it.getColumnIndexOrThrow(CallLog.Calls.DATE)
+                            val durationIndex = it.getColumnIndexOrThrow(CallLog.Calls.DURATION)
+                            while (it.moveToNext()) {
+                                rows.add(mapOf(
+                                    "number" to it.getString(numberIndex),
+                                    "timestamp" to it.getLong(dateIndex),
+                                    "duration" to it.getLong(durationIndex)
+                                ))
+                            }
+                        }
+                        result.success(rows)
+                    } catch (error: SecurityException) {
+                        result.error("PERMISSION_DENIED", error.message, null)
+                    } catch (error: Exception) {
+                        result.error("CALL_LOG_ERROR", error.message, null)
+                    }
+                }
+            }
+    }
+}
+""")
+              else:
+                  activity.write_text(source)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
           xml, count = re.subn(r'android:label="[^"]*"', 'android:label="TAJ MAHAL STUDIO"', xml, count=1)
