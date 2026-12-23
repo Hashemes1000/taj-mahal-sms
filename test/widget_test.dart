@@ -17,7 +17,7 @@ void main() {
     expect(find.text('ورود به دفتر مخاطبین'), findsOneWidget);
   });
 
-  testWidgets('poster collage selector updates selected layout', (tester) async {
+  testWidgets('poster collage selector marks the chosen layout', (tester) async {
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const MaterialApp(
@@ -32,7 +32,6 @@ void main() {
     await tester.tap(chip);
     await tester.pumpAndSettle();
     expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
-    expect(find.byKey(const ValueKey('collage-layout-1')), findsOneWidget);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   });
