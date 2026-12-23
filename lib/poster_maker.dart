@@ -37,6 +37,8 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   final List<File> _photos = [];
   int _style = 0;
   int _collage = 0;
+  int _design = 0;
+  static const _designs = ['کلاسیک متوازن', 'تیتر بزرگ', 'مجله‌ای دو ستونه', 'قاب لوکس', 'قطری مدرن', 'نشان اختصاصی', 'شبکه منظم', 'مینیمال خلوت', 'VIP تشریفاتی', 'مجله معماری'];
   static const _collages = ['عکس اصلی بزرگ', 'شبکه‌ای منظم', 'مجله‌ای نامتقارن', 'سه‌تایی افقی', 'قاب دو ستونه', 'عکس اصلی و دو فرعی'];
   bool _busy = false;
   String? _savedPath;
@@ -315,7 +317,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         children: [
           Text('TAJ MAHAL  |  V.I.P',
               style: TextStyle(color: _current.text, fontWeight: FontWeight.w900,
-                  letterSpacing: _current.layout == 9 ? 2.4 : 1.1,
+                  letterSpacing: _design == 9 ? 2.4 : 1.1,
                   fontSize: compact ? 10 : 13)),
           const SizedBox(height: 3),
           Text('اسماعیلی | مشاور تخصصی خرید و فروش منطقه ۲ و ۵',
@@ -329,9 +331,9 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
 
   Widget _posterBody() {
     final style = _current;
-    final borderRadius = style.layout == 8 ? 3.0 : (style.layout == 9 ? 0.0 : 18.0);
+    final borderRadius = _design == 7 ? 3.0 : (_design == 9 ? 0.0 : 18.0);
     final children = <Widget>[];
-    switch (style.layout) {
+    switch (_design) {
       case 0: // Tiffany
         children.addAll([_brandLine(), const SizedBox(height: 9), _photoGrid(), const SizedBox(height: 9), _details()]);
         break;
@@ -367,11 +369,11 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.colors),
         borderRadius: BorderRadius.circular(borderRadius),
-        border: style.layout == 3 || style.layout == 4 || style.layout == 5 || style.layout == 6
+        border: _design == 3 || _design == 4 || _design == 5 || _design == 6
             ? Border.all(color: style.accent, width: 1.3)
             : null,
       ),
-      padding: EdgeInsets.all(style.layout == 9 ? 10 : 13),
+      padding: EdgeInsets.all(_design == 9 ? 10 : 13),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }
@@ -485,6 +487,14 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
               ),
           ],
         ),
+        const SizedBox(height: 12),
+        const Text('انتخاب ساختار گرافیکی پوستر', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 7),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          for (var i=0;i<_designs.length;i++)
+            ChoiceChip(label: Text(_designs[i]), selected: _design==i,
+              onSelected: _busy ? null : (_) => setState(() { _design=i; _savedPath=null; })),
+        ]),
         const SizedBox(height: 12),
         const Text('انتخاب کلاژ عکس‌ها', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 7),
