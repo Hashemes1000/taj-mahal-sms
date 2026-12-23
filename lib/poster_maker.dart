@@ -165,49 +165,45 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       return Container(
         color: Colors.black12,
         width: double.infinity,
+        height: 220,
         child: Icon(Icons.home_work_outlined,
             size: 62, color: _current.text.withOpacity(.65)),
       );
     }
-    final count = _photos.length;
-    final rows = (count / 2).ceil();
-    final rowHeight = count == 1 ? 180.0 : (count <= 4 ? 82.0 : (count <= 6 ? 58.0 : 39.0));
-    return SizedBox(
-      height: count == 1 ? 180 : rows * rowHeight + (rows - 1) * 4,
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: count,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: count == 1 ? 1 : 2,
-          crossAxisSpacing: 4,
-          mainAxisSpacing: 4,
-          mainAxisExtent: rowHeight,
-        ),
-        itemBuilder: (context, index) => ClipRRect(
-          borderRadius: BorderRadius.circular(_current.layout == 8 ? 2 : 8),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.file(_photos[index], fit: BoxFit.cover),
-              if (index == 0)
-                Positioned(
-                  right: 4,
-                  top: 4,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: _current.accent,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Text('عکس اصلی',
-                        style: TextStyle(color: _current.colors.first, fontSize: 8, fontWeight: FontWeight.bold)),
-                  ),
-                ),
-            ],
+    // The first photo is the hero image; all remaining photos form a compact strip.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: Image.file(
+            _photos.first,
+            width: double.infinity,
+            height: 220,
+            fit: BoxFit.cover,
           ),
         ),
-      ),
+        if (_photos.length > 1) ...[
+          const SizedBox(height: 5),
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _photos.length - 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 5),
+              itemBuilder: (context, index) => ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.file(
+                  _photos[index + 1],
+                  width: 104,
+                  height: 76,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
