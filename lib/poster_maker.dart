@@ -163,11 +163,11 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   final _adText = TextEditingController();
   final _picker = ImagePicker();
   final _area = TextEditingController();
-  final _rooms = TextEditingController(text: '2');
+  final _rooms = TextEditingController();
   final _floor = TextEditingController();
   final _price = TextEditingController();
-  final _location = TextEditingController(text: 'پونک');
-  final _features = TextEditingController(text: 'فول امکانات');
+  final _location = TextEditingController();
+  final _features = TextEditingController();
   final List<File> _photos = [];
   int _style = 0;
   int _collage = 0;
@@ -238,7 +238,14 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
     fill(_area, RegExp(r'(\d{2,3})\s*متر'), 'متراژ');
     fill(_rooms, RegExp(r'(\d)\s*خواب'), 'تعداد خواب');
     fill(_floor, RegExp(r'طبقه\s*(\d{1,2})'), 'طبقه');
-    fill(_price, RegExp(r'(?:قیمت|فروش)\s*[:：]?\s*([\d.,،]+\s*(?:میلیارد|میلیون|تومان)?)'), 'قیمت');
+    if (_price.text.trim().isEmpty) {
+      final priceMatch = RegExp(r'قیمت\s*[:：]?\s*([\d.,،]+(?:\s*(?:میلیارد|میلیون))?(?:\s*تومان)?)').firstMatch(text)
+          ?? RegExp(r'فروش\s*[:：]?\s*([\d.,،]+\s*(?:میلیارد|میلیون|تومان))').firstMatch(text);
+      if (priceMatch != null) {
+        _price.text = priceMatch.group(1)!.trim();
+        found.add('قیمت');
+      }
+    }
     fill(_location, RegExp(r'(?:واقع در|محدوده|لوکیشن)\s*[:：]?\s*([^،؛\n.]+)'), 'محدوده');
     if (_features.text.trim().isEmpty) {
       const terms = ['فول امکانات', 'بازسازی کامل', 'غرق نور', 'تک واحدی', 'پارکینگ', 'آسانسور', 'انباری', 'بالکن'];
