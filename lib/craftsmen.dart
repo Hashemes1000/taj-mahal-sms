@@ -44,17 +44,8 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     loadProfiles();
-    WidgetsBinding.instance.addPostFrameCallback((_) => loadCalls());
-  }
-
-  @override
-  void didUpdateWidget(covariant CraftsmenPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.contacts, widget.contacts)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !loading) loadCalls();
-      });
-    }
+    // Call-log permission is requested only after the user taps refresh.
+    // This page is mounted inside an IndexedStack, even when it is not visible.
   }
 
   @override
