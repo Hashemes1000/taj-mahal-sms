@@ -10,7 +10,7 @@ void main() {
   testWidgets('dashboard opens with Persian branding', (tester) async {
     await tester.pumpWidget(const TajMahalSmsApp());
     await tester.pumpAndSettle();
-    expect(find.text('TAJ MAHAL SMS'), findsOneWidget);
+    expect(find.text('TAJ MAHAL STUDIO'), findsOneWidget);
     expect(find.text('پنل پیامکی تاج محل'), findsOneWidget);
     expect(find.text('ورود به دفتر مخاطبین'), findsOneWidget);
   });
