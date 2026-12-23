@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'poster_maker.dart';
-import 'message_center.dart';
+import 'craftsmen.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -83,7 +83,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int selectedIndex = 0;
   bool isSyncing = false;
   String selectedCategory = 'همه';
@@ -94,7 +94,7 @@ class _HomePageState extends State<HomePage> {
   static const pages = [
     ('داشبورد', Icons.dashboard_outlined),
     ('مخاطبان', Icons.people_alt_outlined),
-    ('ارسال پیامک', Icons.sms_outlined),
+    ('کاسب‌ها', Icons.storefront_outlined),
     ('پوستر ساز', Icons.photo_size_select_actual_outlined),
     ('گزارش‌ها', Icons.analytics_outlined),
     ('تنظیمات', Icons.settings_outlined),
@@ -103,7 +103,17 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadContacts();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncContacts());
+  }
+
+  @override
+  void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted && !isSyncing) _syncContacts();
   }
 
   Future<void> _loadContacts() async {
@@ -235,7 +245,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             Text('TAJ MAHAL STUDIO',
                 style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5)),
-            Text('سامانه مدیریت پیامک املاک تاج محل',
+            Text('استودیوی ارتباطات و تبلیغات املاک تاج محل',
                 style: TextStyle(fontSize: 11, color: Colors.black54)),
           ],
         ),
@@ -249,9 +259,7 @@ class _HomePageState extends State<HomePage> {
             : selectedIndex == 1
                 ? _contactsView()
                 : selectedIndex == 2
-                    ? MessageCenterPage(
-                        contacts: contacts.map((contact) => contact.toMap()).toList(),
-                      )
+                    ? CraftsmenPage(contacts: contacts.map((contact) => contact.toMap()).toList())
                     : selectedIndex == 3
                         ? const PosterMakerPage()
                         : SectionView(title: current.$1, icon: current.$2),
@@ -426,13 +434,13 @@ class DashboardView extends StatelessWidget {
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('پنل پیامکی تاج محل',
+                Text('دستیار کاری تاج محل',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.bold)),
                 SizedBox(height: 8),
-                Text('مدیریت مخاطبان و ارتباط هوشمند با مشتریان',
+                Text('مدیریت مخاطبین، کاسب‌ها و ساخت پوستر ملک',
                     style: TextStyle(color: Colors.white70)),
               ],
             ),
@@ -449,16 +457,8 @@ class DashboardView extends StatelessWidget {
                   label: 'مخاطبان دسته‌بندی‌شده',
                   value: contactCount.toString(),
                   icon: Icons.people_outline),
-              const StatCard(
-                  label: 'کمپین‌ها', value: '۰', icon: Icons.campaign_outlined),
-              const StatCard(
-                  label: 'پیامک‌های ارسال‌شده',
-                  value: '۰',
-                  icon: Icons.send_outlined),
-              const StatCard(
-                  label: 'ارسال ناموفق',
-                  value: '۰',
-                  icon: Icons.error_outline),
+              StatCard(label: 'کاسب‌ها', value: contactCount.toString(), icon: Icons.storefront_outlined),
+              const StatCard(label: 'پوستر ساز', value: 'آماده', icon: Icons.photo_size_select_actual_outlined),
             ],
           ),
           const SizedBox(height: 16),
@@ -472,7 +472,7 @@ class DashboardView extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'برای دریافت مخاطبین، وارد بخش مخاطبان شوید و دسترسی مخاطبین گوشی را تأیید کنید. فقط موارد دارای برچسب خرید، کاسب یا مالک وارد برنامه می‌شوند.',
+                'مخاطبین دارای عنوان خرید، کاسب یا مالک به‌صورت خودکار دسته‌بندی می‌شوند. بخش کاسب‌ها تعداد تماس‌های خروجی را از سابقه تماس اندروید می‌خواند.',
               ),
             ),
           ),
