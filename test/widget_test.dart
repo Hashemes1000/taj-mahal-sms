@@ -39,7 +39,7 @@ void main() {
   testWidgets('studio navigation includes craftsmen and no SMS panel', (tester) async {
     await tester.pumpWidget(const TajMahalSmsApp());
     await tester.pumpAndSettle();
-    expect(find.text('کاسب‌ها'), findsOneWidget);
+    expect(find.text('کاسب‌ها'), findsNWidgets(2));
     expect(find.text('ارسال پیامک'), findsNothing);
   });
 }
