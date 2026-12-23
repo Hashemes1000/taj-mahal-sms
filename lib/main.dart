@@ -90,7 +90,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String searchText = '';
   List<ContactRecord> contacts = [];
 
-  static const categories = ['همه', 'خرید', 'کاسب', 'مالک'];
+  static const categories = ['همه', 'مشتری', 'خرید', 'کاسب', 'مالک'];
   static const pages = [
     ('داشبورد', Icons.dashboard_outlined),
     ('مخاطبان', Icons.people_alt_outlined),
@@ -158,6 +158,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ].join(' '));
 
     final result = <String>[];
+    if (searchable.contains('مشتری')) result.add('مشتری');
     if (searchable.contains('خرید')) result.add('خرید');
     if (searchable.contains('کاسب')) result.add('کاسب');
     if (searchable.contains('مالک')) result.add('مالک');
