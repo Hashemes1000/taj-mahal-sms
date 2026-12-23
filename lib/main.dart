@@ -260,18 +260,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       ),
       body: SafeArea(
-        child: selectedIndex == 0
-            ? DashboardView(
-                contactCount: contacts.length,
-                onOpenContacts: () => setState(() => selectedIndex = 1),
-              )
-            : selectedIndex == 1
-                ? _contactsView()
-                : selectedIndex == 2
-                    ? CraftsmenPage(contacts: contacts.map((contact) => contact.toMap()).toList())
-                    : selectedIndex == 3
-                        ? const PosterMakerPage()
-                        : SectionView(title: current.$1, icon: current.$2),
+        // Keep every tab mounted so changing tabs does not dispose the poster draft.
+        child: IndexedStack(
+          index: selectedIndex,
+          children: [
+            DashboardView(
+              contactCount: contacts.length,
+              onOpenContacts: () => setState(() => selectedIndex = 1),
+            ),
+            _contactsView(),
+            CraftsmenPage(
+              contacts: contacts.map((contact) => contact.toMap()).toList(),
+            ),
+            const PosterMakerPage(),
+            SectionView(title: pages[4].$1, icon: pages[4].$2),
+            SectionView(title: pages[5].$1, icon: pages[5].$2),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
