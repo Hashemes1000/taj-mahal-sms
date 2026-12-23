@@ -114,7 +114,27 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
       }
       const channel = MethodChannel('com.tajmahal.studio/call_log');
       final raw = await channel.invokeMethod<List<dynamic>>('outgoingCalls');
+      final allowedNumbers = widget.contacts
+          .where((p) => (p['categories'] as List? ?? const []).map((e) => e.toString()).contains('کاسب'))
+          .expand((p) => (p['phones'] as List? ?? const []).map((n) => norm(n.toString())))
+          .where((n) => n.isNotEmpty).toSet();
       final unique = <String, _OutgoingCall>{};
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getString('taj_mahal_craftsman_outgoing_calls');
+      if (stored != null) {
+        try {
+          for (final item in jsonDecode(stored) as List<dynamic>) {
+            final map = Map<String, dynamic>.from(item as Map);
+            final entry = _OutgoingCall(
+              number: map['number']?.toString(),
+              timestamp: (map['timestamp'] as num?)?.toInt(),
+              duration: (map['duration'] as num?)?.toInt(),
+            );
+            final key = norm(entry.number ?? '') + '|' + (entry.timestamp ?? 0).toString() + '|' + (entry.duration ?? 0).toString();
+            unique[key] = entry;
+          }
+        } catch (_) {}
+      }
       for (final item in raw ?? const []) {
         final map = Map<String, dynamic>.from(item as Map);
         final entry = _OutgoingCall(
@@ -122,13 +142,17 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
           timestamp: (map['timestamp'] as num?)?.toInt(),
           duration: (map['duration'] as num?)?.toInt(),
         );
+        if (!allowedNumbers.contains(norm(entry.number ?? ''))) continue;
         final key = norm(entry.number ?? '') + '|' + (entry.timestamp ?? 0).toString() + '|' + (entry.duration ?? 0).toString();
         unique[key] = entry;
       }
+      final merged = unique.values.toList()
+        ..sort((a, b) => (b.timestamp ?? 0).compareTo(a.timestamp ?? 0));
+      await prefs.setString('taj_mahal_craftsman_outgoing_calls', jsonEncode(merged.map((c) => {
+        'number': c.number, 'timestamp': c.timestamp, 'duration': c.duration,
+      }).toList()));
       if (!mounted) return;
-      setState(() {
-        calls = unique.values.toList()..sort((a, b) => (b.timestamp ?? 0).compareTo(a.timestamp ?? 0));
-      });
+      setState(() { calls = merged; });
     } catch (error) {
       notice('خواندن سابقه تماس ممکن نشد: ' + error.toString());
     } finally {
