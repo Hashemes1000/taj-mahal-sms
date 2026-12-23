@@ -159,6 +159,7 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
       if (d.year == now.year && d.month == now.month) month++;
     }
     final total = people.fold<int>(0, (sum, p) => sum + callsFor(p).length);
+    final followups = people.where((p) => (profiles[personId(p)]?['followup'] ?? '').trim().isNotEmpty).toList();
     final gold = people.where((p) {
       final profile = profiles[personId(p)] ?? const <String, String>{};
       return (int.tryParse(profile['deals'] ?? '0') ?? 0) > 0 ||
@@ -190,6 +191,21 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
         ])),
         Text(people.length.toString() + ' کاسب', style: const TextStyle(fontWeight: FontWeight.w700)),
       ]))),
+      if (followups.isNotEmpty)
+        Card(child: ExpansionTile(
+          leading: const Icon(Icons.event_note, color: Color(0xFF167C68)),
+          title: const Text('پیگیری‌های برنامه‌ریزی‌شده'),
+          subtitle: Text(followups.length.toString() + ' کاسب نیازمند پیگیری'),
+          children: followups.map((p) {
+            final profile = profiles[personId(p)] ?? const <String, String>{};
+            return ListTile(
+              title: Text(p['name']?.toString() ?? 'کاسب'),
+              subtitle: Text(profile['followup'] ?? ''),
+              trailing: const Icon(Icons.edit_calendar_outlined),
+              onTap: () => editProfile(p),
+            );
+          }).toList(),
+        )),
       if (people.isEmpty)
         const Padding(padding: EdgeInsets.all(28), child: Text('کاسب برچسب‌خورده‌ای در مخاطبین پیدا نشد.', textAlign: TextAlign.center))
       else
