@@ -18,7 +18,18 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
   String query = '';
   static const profileKey = 'taj_mahal_craftsman_profiles';
 
-  String norm(String value) => value.replaceAll(RegExp(r'[^0-9+]'), '');
+  String norm(String value) {
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    for (var i = 0; i < 10; i++) {
+      value = value.replaceAll(fa[i], i.toString()).replaceAll(ar[i], i.toString());
+    }
+    var digits = value.replaceAll(RegExp(r'\\D'), '');
+    if (digits.startsWith('0098')) digits = digits.substring(4);
+    else if (digits.startsWith('98') && digits.length >= 12) digits = digits.substring(2);
+    if (digits.length == 10 && digits.startsWith('9')) digits = '0' + digits;
+    return digits;
+  }
   String personId(Map<String, dynamic> p) => p['id']?.toString() ?? (p['phones'] as List? ?? const []).join('_');
 
   @override
@@ -150,15 +161,16 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     final people = craftsmen;
     final now = DateTime.now();
+    final matchedCalls = people.expand((p) => callsFor(p)).toList();
     int today = 0, week = 0, month = 0;
-    for (final c in calls) {
+    for (final c in matchedCalls) {
       if (c.timestamp == null) continue;
       final d = DateTime.fromMillisecondsSinceEpoch(c.timestamp!).toLocal();
       if (d.year == now.year && d.month == now.month && d.day == now.day) today++;
       if (now.difference(d).inDays < 7) week++;
       if (d.year == now.year && d.month == now.month) month++;
     }
-    final total = people.fold<int>(0, (sum, p) => sum + callsFor(p).length);
+    final total = matchedCalls.length;
     final followups = people.where((p) => (profiles[personId(p)]?['followup'] ?? '').trim().isNotEmpty).toList();
     final gold = people.where((p) {
       final profile = profiles[personId(p)] ?? const <String, String>{};
