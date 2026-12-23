@@ -11,7 +11,7 @@ void main() {
     await tester.pumpWidget(const TajMahalSmsApp());
     await tester.pumpAndSettle();
     expect(find.text('TAJ MAHAL STUDIO'), findsOneWidget);
-    expect(find.text('پنل پیامکی تاج محل'), findsOneWidget);
+    expect(find.text('دستیار کاری تاج محل'), findsOneWidget);
     expect(find.text('ورود به دفتر مخاطبین'), findsOneWidget);
   });
 }
