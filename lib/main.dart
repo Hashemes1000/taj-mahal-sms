@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'poster_maker.dart';
+import 'message_center.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -247,9 +248,13 @@ class _HomePageState extends State<HomePage> {
               )
             : selectedIndex == 1
                 ? _contactsView()
-                : selectedIndex == 3
-                    ? const PosterMakerPage()
-                    : SectionView(title: current.$1, icon: current.$2),
+                : selectedIndex == 2
+                    ? MessageCenterPage(
+                        contacts: contacts.map((contact) => contact.toMap()).toList(),
+                      )
+                    : selectedIndex == 3
+                        ? const PosterMakerPage()
+                        : SectionView(title: current.$1, icon: current.$2),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
