@@ -52,7 +52,6 @@ class _MessageCenterPageState extends State<MessageCenterPage> {
   @override
   void initState() {
     super.initState();
-    _selectedIds.addAll(widget.contacts.map((contact) => contact['id'].toString()));
   }
 
   @override
@@ -60,9 +59,6 @@ class _MessageCenterPageState extends State<MessageCenterPage> {
     super.didUpdateWidget(oldWidget);
     final currentIds = widget.contacts.map((contact) => contact['id'].toString()).toSet();
     _selectedIds.removeWhere((id) => !currentIds.contains(id));
-    _selectedIds.addAll(currentIds.difference(
-      oldWidget.contacts.map((contact) => contact['id'].toString()).toSet(),
-    ));
   }
 
   @override
