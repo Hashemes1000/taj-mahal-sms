@@ -1,8 +1,15 @@
 import 'dart:convert';
-import 'package:call_log/call_log.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _OutgoingCall {
+  const _OutgoingCall({this.number, this.timestamp, this.duration});
+  final String? number;
+  final int? timestamp;
+  final int? duration;
+}
 
 class CraftsmenPage extends StatefulWidget {
   const CraftsmenPage({super.key, required this.contacts});
@@ -12,7 +19,7 @@ class CraftsmenPage extends StatefulWidget {
 }
 
 class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserver {
-  List<CallLogEntry> calls = [];
+  List<_OutgoingCall> calls = [];
   final Map<String, Map<String, String>> profiles = {};
   bool loading = false;
   String query = '';
@@ -105,10 +112,16 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
         notice('برای شمارش تماس‌های خروجی، مجوز سابقه تماس لازم است.');
         return;
       }
-      final entries = await CallLog.get();
-      final unique = <String, CallLogEntry>{};
-      for (final entry in entries) {
-        if (entry.callType != CallType.outgoing) continue;
+      const channel = MethodChannel('com.tajmahal.studio/call_log');
+      final raw = await channel.invokeMethod<List<dynamic>>('outgoingCalls');
+      final unique = <String, _OutgoingCall>{};
+      for (final item in raw ?? const []) {
+        final map = Map<String, dynamic>.from(item as Map);
+        final entry = _OutgoingCall(
+          number: map['number']?.toString(),
+          timestamp: (map['timestamp'] as num?)?.toInt(),
+          duration: (map['duration'] as num?)?.toInt(),
+        );
         final key = norm(entry.number ?? '') + '|' + (entry.timestamp ?? 0).toString() + '|' + (entry.duration ?? 0).toString();
         unique[key] = entry;
       }
@@ -136,12 +149,12 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
             (p['phones'] as List? ?? const []).join(' ').contains(query.trim());
       }).toList();
 
-  List<CallLogEntry> callsFor(Map<String, dynamic> p) {
+  List<_OutgoingCall> callsFor(Map<String, dynamic> p) {
     final numbers = (p['phones'] as List? ?? const []).map((e) => norm(e.toString())).where((e) => e.isNotEmpty).toSet();
     return calls.where((c) => numbers.contains(norm(c.number ?? ''))).toList();
   }
 
-  String dateOf(CallLogEntry c) {
+  String dateOf(_OutgoingCall c) {
     final d = DateTime.fromMillisecondsSinceEpoch(c.timestamp ?? 0).toLocal();
     return d.year.toString() + '/' + d.month.toString().padLeft(2, '0') + '/' +
       d.day.toString().padLeft(2, '0') + '  ' + d.hour.toString().padLeft(2, '0') + ':' +
