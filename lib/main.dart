@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'poster_maker.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,7 @@ class TajMahalSmsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'TAJ MAHAL SMS',
+        title: 'TAJ MAHAL STUDIO',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -93,6 +94,7 @@ class _HomePageState extends State<HomePage> {
     ('داشبورد', Icons.dashboard_outlined),
     ('مخاطبان', Icons.people_alt_outlined),
     ('ارسال پیامک', Icons.sms_outlined),
+    ('پوستر ساز', Icons.photo_size_select_actual_outlined),
     ('گزارش‌ها', Icons.analytics_outlined),
     ('تنظیمات', Icons.settings_outlined),
   ];
@@ -230,7 +232,7 @@ class _HomePageState extends State<HomePage> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('TAJ MAHAL SMS',
+            Text('TAJ MAHAL STUDIO',
                 style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5)),
             Text('سامانه مدیریت پیامک املاک تاج محل',
                 style: TextStyle(fontSize: 11, color: Colors.black54)),
@@ -245,7 +247,9 @@ class _HomePageState extends State<HomePage> {
               )
             : selectedIndex == 1
                 ? _contactsView()
-                : SectionView(title: current.$1, icon: current.$2),
+                : selectedIndex == 3
+                    ? const PosterMakerPage()
+                    : SectionView(title: current.$1, icon: current.$2),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
