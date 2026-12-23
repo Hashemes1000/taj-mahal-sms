@@ -3,6 +3,8 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,9 @@ jobs:
           cache: true
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.tajmahal .
+      - name: Set Android app display name
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="TAJ MAHAL STUDIO"/' android/app/src/main/AndroidManifest.xml
       - name: Add contacts permission
         run: |
           python3 - <<'PY'
