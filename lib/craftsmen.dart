@@ -24,7 +24,7 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
     for (var i = 0; i < 10; i++) {
       value = value.replaceAll(fa[i], i.toString()).replaceAll(ar[i], i.toString());
     }
-    var digits = value.replaceAll(RegExp(r'\\D'), '');
+    var digits = value.replaceAll(RegExp(r'\D'), '');
     if (digits.startsWith('0098')) digits = digits.substring(4);
     else if (digits.startsWith('98') && digits.length >= 12) digits = digits.substring(2);
     if (digits.length == 10 && digits.startsWith('9')) digits = '0' + digits;
