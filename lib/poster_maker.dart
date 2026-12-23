@@ -17,6 +17,139 @@ class _PosterStyle {
   final int layout;
 }
 
+class PropertyPhotoCollage extends StatelessWidget {
+  const PropertyPhotoCollage({
+    super.key,
+    required this.photos,
+    required this.layout,
+  });
+
+  final List<Widget> photos;
+  final int layout;
+
+  Widget _tile(int index, {double? height}) => SizedBox(
+    height: height,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: photos[index],
+    ),
+  );
+
+  Widget _thumbs(List<int> indexes, {int columns = 3, double height = 62}) {
+    if (indexes.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 5.0;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: indexes.map((index) => SizedBox(
+          width: width,
+          height: height,
+          child: _tile(index),
+        )).toList(),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (photos.isEmpty) {
+      return const SizedBox(
+        height: 220,
+        child: ColoredBox(
+          color: Color(0x22000000),
+          child: Icon(Icons.home_work_outlined, size: 62),
+        ),
+      );
+    }
+    final count = photos.length;
+    Widget hero(int index, double height) => SizedBox(
+      height: height,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(5),
+        child: photos[index],
+      ),
+    );
+    Widget layoutBody;
+    switch (layout) {
+      case 1:
+        layoutBody = _thumbs(List.generate(count, (i) => i), columns: 3, height: 76);
+        break;
+      case 2:
+        if (count == 1) {
+          layoutBody = hero(0, 210);
+        } else {
+          layoutBody = Column(children: [
+            SizedBox(
+              height: 180,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(flex: 3, child: _tile(0)),
+                const SizedBox(width: 5),
+                Expanded(flex: 2, child: Column(children: [
+                  Expanded(child: _tile(1)),
+                  if (count > 2) ...[
+                    const SizedBox(height: 5),
+                    Expanded(child: _tile(2)),
+                  ],
+                ])),
+              ]),
+            ),
+            if (count > 3) ...[
+              const SizedBox(height: 5),
+              _thumbs(List.generate(count - 3, (i) => i + 3), columns: 3, height: 58),
+            ],
+          ]);
+        }
+        break;
+      case 3:
+        layoutBody = _thumbs(List.generate(count, (i) => i), columns: 3, height: 70);
+        break;
+      case 4:
+        if (count == 1) {
+          layoutBody = hero(0, 210);
+        } else {
+          layoutBody = Column(children: [
+            SizedBox(
+              height: 145,
+              child: Row(children: [
+                Expanded(child: _tile(0)),
+                const SizedBox(width: 5),
+                Expanded(child: _tile(1)),
+              ]),
+            ),
+            if (count > 2) ...[
+              const SizedBox(height: 5),
+              _thumbs(List.generate(count - 2, (i) => i + 2), columns: 3, height: 58),
+            ],
+          ]);
+        }
+        break;
+      case 5:
+        layoutBody = Column(children: [
+          hero(0, 205),
+          if (count > 1) ...[
+            const SizedBox(height: 5),
+            _thumbs(List.generate(count - 1, (i) => i + 1), columns: 4, height: 54),
+          ],
+        ]);
+        break;
+      default:
+        layoutBody = Column(children: [
+          hero(0, 220),
+          if (count > 1) ...[
+            const SizedBox(height: 5),
+            _thumbs(List.generate(count - 1, (i) => i + 1), columns: 3, height: 58),
+          ],
+        ]);
+    }
+    return KeyedSubtree(
+      key: ValueKey('collage-layout-$layout'),
+      child: layoutBody,
+    );
+  }
+}
+
 class PosterMakerPage extends StatefulWidget {
   const PosterMakerPage({super.key});
 
@@ -217,87 +350,13 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       );
 
   Widget _photoGrid() {
-    Widget photo(int index, {double? height}) => ClipRRect(
-      borderRadius: BorderRadius.circular(5),
-      child: Image.file(_photos[index], width: double.infinity, height: height, fit: BoxFit.cover),
-    );
-    if (_photos.isEmpty) {
-      return Container(height: 220, color: Colors.black12,
-        child: Icon(Icons.home_work_outlined, size: 62, color: _current.text.withOpacity(.65)));
-    }
-    final count = _photos.length;
-    Widget stripFrom(int start, double height) => SizedBox(
-      height: height,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal, itemCount: count - start,
-        separatorBuilder: (_, __) => const SizedBox(width: 5),
-        itemBuilder: (context, index) => SizedBox(
-          width: 112, child: photo(start + index, height: height)),
-      ),
-    );
-    Widget rowOf(int start, int end, double height) => SizedBox(
-      height: height,
-      child: Row(children: List.generate(end - start, (offset) => Expanded(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(end: 4),
-          child: photo(start + offset, height: height),
-        ),
-      ))),
-    );
-    switch (_collage) {
-      case 1:
-        return GridView.count(
-          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2, mainAxisSpacing: 5, crossAxisSpacing: 5,
-          childAspectRatio: 1.35,
-          children: List.generate(count, (i) => photo(i)),
-        );
-      case 2:
-        if (count == 1) return photo(0, height: 210);
-        return Column(children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 3, child: photo(0, height: 190)),
-            const SizedBox(width: 5),
-            Expanded(flex: 2, child: Column(children: [
-              photo(1, height: 92),
-              if (count > 2) ...[const SizedBox(height: 5), photo(2, height: 92)],
-            ])),
-          ]),
-          if (count > 3) ...[const SizedBox(height: 5), rowOf(3, count, 65)],
-        ]);
-      case 3:
-        return GridView.count(
-          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 3, mainAxisSpacing: 4, crossAxisSpacing: 4,
-          childAspectRatio: 1.15,
-          children: List.generate(count, (i) => photo(i)),
-        );
-      case 4:
-        return Column(children: [
-          photo(0, height: 180),
-          if (count > 1) ...[const SizedBox(height: 5), stripFrom(1, 90)],
-        ]);
-      case 5:
-        return Column(children: [
-          photo(0, height: 205),
-          if (count > 1) ...[const SizedBox(height: 5), stripFrom(1, 90)],
-        ]);
-      default:
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          photo(0, height: 220),
-          if (count > 1) ...[
-            const SizedBox(height: 5),
-            SizedBox(height: 76, child: ListView.separated(
-              scrollDirection: Axis.horizontal, itemCount: count - 1,
-              separatorBuilder: (_, __) => const SizedBox(width: 5),
-              itemBuilder: (context, index) => ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image.file(_photos[index + 1], width: 104, height: 76, fit: BoxFit.cover),
-              ),
-            )),
-          ],
-        ]);
-    }
+    final photoWidgets = _photos.map((file) => Image.file(
+      file,
+      width: double.infinity,
+      height: double.infinity,
+      fit: BoxFit.cover,
+    )).toList();
+    return PropertyPhotoCollage(photos: photoWidgets, layout: _collage);
   }
 
   Widget _details({bool compact = false}) {
