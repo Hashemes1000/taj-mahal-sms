@@ -26,6 +26,7 @@ class PosterMakerPage extends StatefulWidget {
 
 class _PosterMakerPageState extends State<PosterMakerPage> {
   final _captureKey = GlobalKey();
+  final _adText = TextEditingController();
   final _picker = ImagePicker();
   final _area = TextEditingController();
   final _rooms = TextEditingController(text: '2');
@@ -55,6 +56,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
 
   @override
   void dispose() {
+    _adText.dispose();
     _area.dispose();
     _rooms.dispose();
     _floor.dispose();
@@ -62,6 +64,45 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
     _location.dispose();
     _features.dispose();
     super.dispose();
+  }
+
+
+  String _normalizeDigits(String value) {
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    for (var i = 0; i < 10; i++) {
+      value = value.replaceAll(fa[i], '$i').replaceAll(ar[i], '$i');
+    }
+    return value.replaceAll('ي', 'ی').replaceAll('ك', 'ک');
+  }
+
+  void _extractAdDetails() {
+    final text = _normalizeDigits(_adText.text);
+    final found = <String>[];
+    void fill(TextEditingController controller, RegExp pattern, String label) {
+      final match = pattern.firstMatch(text);
+      if (controller.text.trim().isEmpty && match != null) {
+        controller.text = match.group(1)!.trim();
+        found.add(label);
+      }
+    }
+    fill(_area, RegExp(r'(\\d{2,3})\\s*متر'), 'متراژ');
+    fill(_rooms, RegExp(r'(\\d)\\s*خواب'), 'تعداد خواب');
+    fill(_floor, RegExp(r'طبقه\\s*(\\d{1,2})'), 'طبقه');
+    fill(_price, RegExp(r'(?:قیمت|فروش)\\s*[:：]?\\s*([\\d.,،]+\\s*(?:میلیارد|میلیون|تومان)?)'), 'قیمت');
+    fill(_location, RegExp(r'(?:واقع در|محدوده|لوکیشن)\\s*[:：]?\\s*([^،؛\\n.]+)'), 'محدوده');
+    if (_features.text.trim().isEmpty) {
+      const terms = ['فول امکانات', 'بازسازی کامل', 'غرق نور', 'تک واحدی', 'پارکینگ', 'آسانسور', 'انباری', 'بالکن'];
+      final matches = terms.where((term) => text.contains(term)).toList();
+      if (matches.isNotEmpty) {
+        _features.text = matches.join('، ');
+        found.add('امکانات');
+      }
+    }
+    setState(() => _savedPath = null);
+    _message(found.isEmpty
+        ? 'مشخصات قابل تشخیص پیدا نشد یا فیلدها از قبل تکمیل هستند؛ لطفاً دستی وارد کنید.'
+        : 'استخراج اولیه انجام شد: ' + found.join('، ') + '. لطفاً اطلاعات را بررسی کنید.');
   }
 
   Future<void> _pickPhotos() async {
@@ -310,6 +351,26 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         const Text('چند عکس انتخاب کنید و از بین ۱۰ سبک با چیدمان متفاوت انتخاب کنید.',
             style: TextStyle(color: Colors.black54)),
         const SizedBox(height: 12),
+        TextField(
+          controller: _adText,
+          minLines: 4,
+          maxLines: 7,
+          decoration: const InputDecoration(
+            labelText: 'متن کامل آگهی ملک',
+            hintText: 'متن آگهی را وارد کنید تا مشخصات قابل تشخیص استخراج شود...',
+            alignLabelWithHint: true,
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 6),
+        FilledButton.tonalIcon(
+          onPressed: _busy ? null : _extractAdDetails,
+          icon: const Icon(Icons.auto_fix_high),
+          label: const Text('استخراج مشخصات از متن آگهی'),
+        ),
+        const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _busy ? null : _pickPhotos,
           icon: const Icon(Icons.add_photo_alternate_outlined),
