@@ -246,7 +246,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final current = pages[selectedIndex];
     return Scaffold(
       appBar: AppBar(
         title: const Column(
