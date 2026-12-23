@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:taj_mahal_sms/main.dart';
-import 'package:taj_mahal_sms/poster_maker.dart';
+import 'package:taj_mahal_studio/main.dart';
+import 'package:taj_mahal_studio/poster_maker.dart';
 
 void main() {
   setUp(() {
@@ -10,7 +10,7 @@ void main() {
   });
 
   testWidgets('dashboard opens with Persian branding', (tester) async {
-    await tester.pumpWidget(const TajMahalSmsApp());
+    await tester.pumpWidget(const TajMahalStudioApp());
     await tester.pumpAndSettle();
     expect(find.text('TAJ MAHAL STUDIO'), findsOneWidget);
     expect(find.text('دستیار کاری تاج محل'), findsOneWidget);
@@ -37,7 +37,7 @@ void main() {
   });
 
   testWidgets('studio navigation includes craftsmen and no SMS panel', (tester) async {
-    await tester.pumpWidget(const TajMahalSmsApp());
+    await tester.pumpWidget(const TajMahalStudioApp());
     await tester.pumpAndSettle();
     expect(find.text('کاسب‌ها'), findsNWidgets(2));
     expect(find.text('ارسال پیامک'), findsNothing);
