@@ -50,6 +50,25 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
     _PosterStyle('سبز زمردی', [Color(0xFF073F35), Color(0xFF16745D)], Color(0xFFB7D9A7), Colors.white, 7),
     _PosterStyle('مینیمال مدرن', [Color(0xFFF7F8F7), Color(0xFFE8ECEA)], Color(0xFF315D53), Color(0xFF1E2A26), 8),
     _PosterStyle('مجله‌ای لاکچری', [Color(0xFFEEE8DC), Color(0xFFD8CBB7)], Color(0xFF806443), Color(0xFF29251F), 9),
+    _PosterStyle('فانتزی یاسی', [Color(0xFF302044), Color(0xFF9B78C8)], Color(0xFFF0D7FF), Colors.white, 7),
+    _PosterStyle('صورتی رزگلد', [Color(0xFF542D3B), Color(0xFFD99A9C)], Color(0xFFFFD8D0), Colors.white, 3),
+    _PosterStyle('آبی آسمانی', [Color(0xFF123B61), Color(0xFF63B8D9)], Color(0xFFD8F5FF), Colors.white, 6),
+    _PosterStyle('مرجانی شاد', [Color(0xFF8C3D3B), Color(0xFFFF9278)], Color(0xFFFFE0C9), Colors.white, 0),
+    _PosterStyle('بنفش نئونی', [Color(0xFF1E123C), Color(0xFF6236A5)], Color(0xFFE6C8FF), Colors.white, 4),
+    _PosterStyle('پاستلی لطیف', [Color(0xFFF6E8E8), Color(0xFFDCEBE8)], Color(0xFFB77D91), Color(0xFF453A48), 2),
+    _PosterStyle('شکلاتی و کاراملی', [Color(0xFF38251F), Color(0xFF9B6745)], Color(0xFFE7BD8D), Colors.white, 3),
+    _PosterStyle('آبی نفتی و مسی', [Color(0xFF102E39), Color(0xFF23606A)], Color(0xFFD99A70), Colors.white, 6),
+    _PosterStyle('سبز نعنایی', [Color(0xFF174E4A), Color(0xFF8CCFC0)], Color(0xFFD9FFF2), Colors.white, 0),
+    _PosterStyle('یاقوتی', [Color(0xFF3B1428), Color(0xFF8C294B)], Color(0xFFFFC5D5), Colors.white, 4),
+    _PosterStyle('سفید یخی', [Color(0xFFF8FCFF), Color(0xFFDDEAF2)], Color(0xFF6698B5), Color(0xFF243746), 8),
+    _PosterStyle('زیتونی و شامپاینی', [Color(0xFF343D2B), Color(0xFF78815A)], Color(0xFFE8D6A8), Colors.white, 5),
+    _PosterStyle('نارنجی انرژی', [Color(0xFF71391F), Color(0xFFE58B43)], Color(0xFFFFD7A3), Colors.white, 0),
+    _PosterStyle('آبی سلطنتی', [Color(0xFF101D55), Color(0xFF405DB0)], Color(0xFFD8DFFF), Colors.white, 6),
+    _PosterStyle('مشکی یخی', [Color(0xFF101418), Color(0xFF3B4852)], Color(0xFF9FE6E8), Colors.white, 4),
+    _PosterStyle('کرم و رز', [Color(0xFFF4E7DF), Color(0xFFE5C8C0)], Color(0xFF9D5E63), Color(0xFF392B2B), 9),
+    _PosterStyle('سبز جنگلی', [Color(0xFF102F25), Color(0xFF426B4D)], Color(0xFFC9D8A5), Colors.white, 7),
+    _PosterStyle('طلوع طلایی', [Color(0xFF6C4525), Color(0xFFD9A64E)], Color(0xFFFFE5A8), Colors.white, 3),
+    _PosterStyle('یاسی و نقره‌ای', [Color(0xFF39334F), Color(0xFF8C86A8)], Color(0xFFE7E2F3), Colors.white, 6),
   ];
 
   _PosterStyle get _current => _styles[_style];
@@ -171,10 +190,12 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   ];
 
   List<Rect> _collageRects(int count) {
-    // Rect coordinates are normalized to the collage canvas.
+    // All layouts must return exactly one rectangle per selected photo.
+    if (count <= 0) return const [];
     if (count == 1) return const [Rect.fromLTWH(0, 0, 1, 1)];
-    if (count > 6) {
-      final columns = _collage == 4 ? count : 2;
+
+    List<Rect> grid() {
+      final columns = count == 2 ? 2 : (count <= 4 ? 2 : 3);
       final rows = (count / columns).ceil();
       return List.generate(count, (i) {
         final col = i % columns;
@@ -182,34 +203,63 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         return Rect.fromLTWH(col / columns, row / rows, 1 / columns, 1 / rows);
       });
     }
+
+    List<Rect> result;
     switch (_collage) {
-      case 1: // Hero image on the left
-        if (count == 2) return const [Rect.fromLTWH(0,0,.66,1), Rect.fromLTWH(.67,0,.33,1)];
-        if (count == 3) return const [Rect.fromLTWH(0,0,.64,1), Rect.fromLTWH(.65,0,.35,.495), Rect.fromLTWH(.65,.505,.35,.495)];
-        return const [Rect.fromLTWH(0,0,.62,1), Rect.fromLTWH(.63,0,.37,.33), Rect.fromLTWH(.63,.34,.37,.32), Rect.fromLTWH(.63,.67,.37,.33)];
-      case 2: // Hero image on top
-        if (count == 2) return const [Rect.fromLTWH(0,0,1,.65), Rect.fromLTWH(0,.66,1,.34)];
-        if (count == 3) return const [Rect.fromLTWH(0,0,1,.62), Rect.fromLTWH(0,.63,.495,.37), Rect.fromLTWH(.505,.63,.495,.37)];
-        return const [Rect.fromLTWH(0,0,1,.58), Rect.fromLTWH(0,.59,.495,.41), Rect.fromLTWH(.505,.59,.245,.41), Rect.fromLTWH(.76,.59,.24,.41)];
-      case 3: // Editorial asymmetric
-        if (count == 2) return const [Rect.fromLTWH(0,0,.55,1), Rect.fromLTWH(.56,0,.44,1)];
-        if (count == 3) return const [Rect.fromLTWH(0,0,.55,.58), Rect.fromLTWH(.56,0,.44,1), Rect.fromLTWH(0,.59,.55,.41)];
-        return const [Rect.fromLTWH(0,0,.55,.58), Rect.fromLTWH(.56,0,.44,.49), Rect.fromLTWH(0,.59,.27,.41), Rect.fromLTWH(.28,.59,.27,.41)];
-      case 4: // Horizontal strips
-        return List.generate(count, (i) => Rect.fromLTWH(0, i / count, 1, 1 / count));
-      case 5: // Magazine mosaic
-        if (count == 2) return const [Rect.fromLTWH(0,0,.7,1), Rect.fromLTWH(.71,0,.29,1)];
-        if (count == 3) return const [Rect.fromLTWH(0,0,.7,1), Rect.fromLTWH(.71,0,.29,.495), Rect.fromLTWH(.71,.505,.29,.495)];
-        return const [Rect.fromLTWH(0,0,.7,.66), Rect.fromLTWH(.71,0,.29,.66), Rect.fromLTWH(0,.67,.33,.33), Rect.fromLTWH(.34,.67,.33,.33), Rect.fromLTWH(.68,.67,.32,.33)];
-      default: // Equal grid
-        final columns = count == 2 ? 2 : (count <= 4 ? 2 : 3);
-        final rows = (count / columns).ceil();
-        return List.generate(count, (i) {
-          final col = i % columns;
-          final row = i ~/ columns;
-          return Rect.fromLTWH(col / columns, row / rows, 1 / columns, 1 / rows);
-        });
+      case 1:
+        if (count == 2) {
+          result = const [Rect.fromLTWH(0,0,.66,1), Rect.fromLTWH(.67,0,.33,1)];
+        } else if (count == 3) {
+          result = const [Rect.fromLTWH(0,0,.64,1), Rect.fromLTWH(.65,0,.35,.495), Rect.fromLTWH(.65,.505,.35,.495)];
+        } else if (count == 4) {
+          result = const [Rect.fromLTWH(0,0,.62,1), Rect.fromLTWH(.63,0,.37,.33), Rect.fromLTWH(.63,.34,.37,.32), Rect.fromLTWH(.63,.67,.37,.33)];
+        } else {
+          result = grid();
+        }
+        break;
+      case 2:
+        if (count == 2) {
+          result = const [Rect.fromLTWH(0,0,1,.65), Rect.fromLTWH(0,.66,1,.34)];
+        } else if (count == 3) {
+          result = const [Rect.fromLTWH(0,0,1,.62), Rect.fromLTWH(0,.63,.495,.37), Rect.fromLTWH(.505,.63,.495,.37)];
+        } else if (count == 4) {
+          result = const [Rect.fromLTWH(0,0,1,.58), Rect.fromLTWH(0,.59,.495,.41), Rect.fromLTWH(.505,.59,.245,.41), Rect.fromLTWH(.76,.59,.24,.41)];
+        } else {
+          result = grid();
+        }
+        break;
+      case 3:
+        if (count == 2) {
+          result = const [Rect.fromLTWH(0,0,.55,1), Rect.fromLTWH(.56,0,.44,1)];
+        } else if (count == 3) {
+          result = const [Rect.fromLTWH(0,0,.55,.58), Rect.fromLTWH(.56,0,.44,1), Rect.fromLTWH(0,.59,.55,.41)];
+        } else if (count == 4) {
+          result = const [Rect.fromLTWH(0,0,.55,.58), Rect.fromLTWH(.56,0,.44,.49), Rect.fromLTWH(0,.59,.27,.41), Rect.fromLTWH(.28,.59,.27,.41)];
+        } else {
+          result = grid();
+        }
+        break;
+      case 4:
+        result = List.generate(count, (i) =>
+            Rect.fromLTWH(0, i / count, 1, 1 / count));
+        break;
+      case 5:
+        if (count == 2) {
+          result = const [Rect.fromLTWH(0,0,.7,1), Rect.fromLTWH(.71,0,.29,1)];
+        } else if (count == 3) {
+          result = const [Rect.fromLTWH(0,0,.7,1), Rect.fromLTWH(.71,0,.29,.495), Rect.fromLTWH(.71,.505,.29,.495)];
+        } else if (count == 4) {
+          result = const [Rect.fromLTWH(0,0,.7,.66), Rect.fromLTWH(.71,0,.29,.66), Rect.fromLTWH(0,.67,.33,.33), Rect.fromLTWH(.34,.67,.66,.33)];
+        } else if (count == 5) {
+          result = const [Rect.fromLTWH(0,0,.7,.66), Rect.fromLTWH(.71,0,.29,.66), Rect.fromLTWH(0,.67,.33,.33), Rect.fromLTWH(.34,.67,.33,.33), Rect.fromLTWH(.68,.67,.32,.33)];
+        } else {
+          result = grid();
+        }
+        break;
+      default:
+        result = grid();
     }
+    return result.length == count ? result : grid();
   }
 
   Widget _photoGrid() {
