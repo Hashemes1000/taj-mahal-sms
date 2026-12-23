@@ -18,7 +18,7 @@ class CraftsmenPage extends StatefulWidget {
   State<CraftsmenPage> createState() => _CraftsmenPageState();
 }
 
-class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserver {
+class _CraftsmenPageState extends State<CraftsmenPage> {
   List<_OutgoingCall> calls = [];
   final Map<String, Map<String, String>> profiles = {};
   bool loading = false;
@@ -42,7 +42,6 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     loadProfiles();
     // Call-log permission is requested only after the user taps refresh.
     // This page is mounted inside an IndexedStack, even when it is not visible.
@@ -50,14 +49,9 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted && !loading) loadCalls();
-  }
 
   Future<void> loadProfiles() async {
     final prefs = await SharedPreferences.getInstance();
