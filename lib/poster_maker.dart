@@ -86,11 +86,11 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         found.add(label);
       }
     }
-    fill(_area, RegExp(r'(\\d{2,3})\\s*متر'), 'متراژ');
-    fill(_rooms, RegExp(r'(\\d)\\s*خواب'), 'تعداد خواب');
-    fill(_floor, RegExp(r'طبقه\\s*(\\d{1,2})'), 'طبقه');
-    fill(_price, RegExp(r'(?:قیمت|فروش)\\s*[:：]?\\s*([\\d.,،]+\\s*(?:میلیارد|میلیون|تومان)?)'), 'قیمت');
-    fill(_location, RegExp(r'(?:واقع در|محدوده|لوکیشن)\\s*[:：]?\\s*([^،؛\\n.]+)'), 'محدوده');
+    fill(_area, RegExp(r'(\d{2,3})\s*متر'), 'متراژ');
+    fill(_rooms, RegExp(r'(\d)\s*خواب'), 'تعداد خواب');
+    fill(_floor, RegExp(r'طبقه\s*(\d{1,2})'), 'طبقه');
+    fill(_price, RegExp(r'(?:قیمت|فروش)\s*[:：]?\s*([\d.,،]+\s*(?:میلیارد|میلیون|تومان)?)'), 'قیمت');
+    fill(_location, RegExp(r'(?:واقع در|محدوده|لوکیشن)\s*[:：]?\s*([^،؛\n.]+)'), 'محدوده');
     if (_features.text.trim().isEmpty) {
       const terms = ['فول امکانات', 'بازسازی کامل', 'غرق نور', 'تک واحدی', 'پارکینگ', 'آسانسور', 'انباری', 'بالکن'];
       final matches = terms.where((term) => text.contains(term)).toList();
