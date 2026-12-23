@@ -644,6 +644,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
           for (var i=0;i<_designs.length;i++)
             ChoiceChip(label: Text(_designs[i]), selected: _design==i,
               onSelected: _busy ? null : (_) { setState(() { _design=i; _savedPath=null; }); _saveDraft(); },
+              ),
         ]),
         const SizedBox(height: 12),
         const Text('انتخاب کلاژ عکس‌ها', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -652,6 +653,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
           for (var i=0;i<_collages.length;i++)
             ChoiceChip(label: Text(_collages[i]), selected: _collage==i,
               onSelected: _busy ? null : (_) { setState(() { _collage=i; _savedPath=null; }); _saveDraft(); },
+              ),
         ]),
         const SizedBox(height: 14),
         RepaintBoundary(
