@@ -486,7 +486,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         const SizedBox(height: 12),
         const Text('انتخاب رنگ و هویت بصری', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        const Text('انتخاب سبک طراحی', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('انتخاب پالت رنگ', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 7,
