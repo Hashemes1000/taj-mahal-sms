@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -176,6 +177,75 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   static const _collages = ['عکس اصلی بزرگ', 'شبکه‌ای منظم', 'مجله‌ای نامتقارن', 'سه‌تایی افقی', 'قاب دو ستونه', 'عکس اصلی و دو فرعی'];
   bool _busy = false;
   String? _savedPath;
+  bool _restoringDraft = true;
+  static const _draftKey = 'taj_mahal_studio_poster_draft';
+
+  @override
+  void initState() {
+    super.initState();
+    for (final controller in [_adText, _area, _rooms, _floor, _price, _location, _features]) {
+      controller.addListener(_saveDraft);
+    }
+    _restoreDraft();
+  }
+
+  Future<void> _restoreDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_draftKey);
+      if (raw != null) {
+        final data = jsonDecode(raw) as Map<String, dynamic>;
+        if (!mounted) return;
+        setState(() {
+          _adText.text = data['adText']?.toString() ?? '';
+          _area.text = data['area']?.toString() ?? '';
+          _rooms.text = data['rooms']?.toString() ?? '';
+          _floor.text = data['floor']?.toString() ?? '';
+          _price.text = data['price']?.toString() ?? '';
+          _location.text = data['location']?.toString() ?? '';
+          _features.text = data['features']?.toString() ?? '';
+          final style = (data['style'] as num?)?.toInt() ?? 0;
+          final collage = (data['collage'] as num?)?.toInt() ?? 0;
+          final design = (data['design'] as num?)?.toInt() ?? 0;
+          _style = style >= 0 && style < _styles.length ? style : 0;
+          _collage = collage >= 0 && collage < _collages.length ? collage : 0;
+          _design = design >= 0 && design < _designs.length ? design : 0;
+          _photos
+            ..clear()
+            ..addAll((data['photos'] as List<dynamic>? ?? const [])
+                .map((path) => File(path.toString()))
+                .where((file) => file.existsSync())
+                .take(10));
+        });
+      }
+    } catch (_) {
+      // A damaged draft must never prevent the poster editor from opening.
+    } finally {
+      _restoringDraft = false;
+    }
+  }
+
+  Future<void> _saveDraft() async {
+    if (_restoringDraft) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_draftKey, jsonEncode({
+        'adText': _adText.text,
+        'area': _area.text,
+        'rooms': _rooms.text,
+        'floor': _floor.text,
+        'price': _price.text,
+        'location': _location.text,
+        'features': _features.text,
+        'style': _style,
+        'collage': _collage,
+        'design': _design,
+        'photos': _photos.map((file) => file.path).toList(),
+      }));
+    } catch (_) {
+      // Draft saving is best-effort; editing and exporting remain available.
+    }
+  }
 
   static const _styles = <_PosterStyle>[
     _PosterStyle('تیفانی', [Color(0xFF0F6658), Color(0xFF42B7A0)], Color(0xFFB9F0E4), Colors.white, 0),
@@ -276,6 +346,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         }
         _savedPath = null;
       });
+      _saveDraft();
       if (_photos.length >= 10 && picked.length + _photos.length > 10) {
         _message('حداکثر ۱۰ عکس در هر پوستر قابل استفاده است.');
       }
@@ -289,6 +360,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       _photos.removeAt(index);
       _savedPath = null;
     });
+    _saveDraft();
   }
 
   void _reorderPhotos(int oldIndex, int newIndex) {
@@ -298,6 +370,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       _photos.insert(newIndex, photo);
       _savedPath = null;
     });
+    _saveDraft();
   }
 
   Future<void> _export({required bool share}) async {
@@ -559,7 +632,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
                 avatar: CircleAvatar(backgroundColor: _styles[i].accent, radius: 7),
                 label: Text(_styles[i].name),
                 selected: _style == i,
-                onSelected: _busy ? null : (_) => setState(() { _style = i; _savedPath = null; }),
+                onSelected: _busy ? null : (_) => setState(() { _style = i; _savedPath = null; }); _saveDraft();
               ),
           ],
         ),
