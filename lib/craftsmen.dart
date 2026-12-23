@@ -50,7 +50,7 @@ class _CraftsmenPageState extends State<CraftsmenPage> with WidgetsBindingObserv
   @override
   void didUpdateWidget(covariant CraftsmenPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.contacts.length != widget.contacts.length) {
+    if (!identical(oldWidget.contacts, widget.contacts)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !loading) loadCalls();
       });
