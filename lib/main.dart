@@ -105,7 +105,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadContacts();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncContacts());
   }
 
   @override
