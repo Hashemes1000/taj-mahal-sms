@@ -32,8 +32,40 @@ void main() {
     await tester.tap(chip);
     await tester.pumpAndSettle();
     expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+    expect(find.byKey(const ValueKey('collage-layout-1')), findsOneWidget);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('all six collages retain every selected photo and switch layout', (tester) async {
+    final photoWidgets = List<Widget>.generate(
+      10,
+      (index) => ColoredBox(
+        key: ValueKey('photo-$index'),
+        color: Colors.primaries[index % Colors.primaries.length],
+      ),
+    );
+    for (var layout = 0; layout < 6; layout++) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              child: PropertyPhotoCollage(
+                photos: photoWidgets,
+                layout: layout,
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      expect(find.byKey(ValueKey('collage-layout-$layout')), findsOneWidget);
+      for (var index = 0; index < 10; index++) {
+        expect(find.byKey(ValueKey('photo-$index')), findsOneWidget,
+            reason: 'layout $layout must display photo $index');
+      }
+    }
   });
 
   testWidgets('studio navigation includes craftsmen and no SMS panel', (tester) async {
