@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _PosterStyle {
   const _PosterStyle(this.name, this.colors, this.accent, this.text, this.layout);
@@ -632,7 +633,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
                 avatar: CircleAvatar(backgroundColor: _styles[i].accent, radius: 7),
                 label: Text(_styles[i].name),
                 selected: _style == i,
-                onSelected: _busy ? null : (_) => setState(() { _style = i; _savedPath = null; }); _saveDraft();
+                onSelected: _busy ? null : (_) { setState(() { _style = i; _savedPath = null; }); _saveDraft(); },
               ),
           ],
         ),
@@ -642,7 +643,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         Wrap(spacing: 7, runSpacing: 7, children: [
           for (var i=0;i<_designs.length;i++)
             ChoiceChip(label: Text(_designs[i]), selected: _design==i,
-              onSelected: _busy ? null : (_) => setState(() { _design=i; _savedPath=null; })),
+              onSelected: _busy ? null : (_) { setState(() { _design=i; _savedPath=null; }); _saveDraft(); },
         ]),
         const SizedBox(height: 12),
         const Text('انتخاب کلاژ عکس‌ها', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -650,7 +651,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         Wrap(spacing: 7, runSpacing: 7, children: [
           for (var i=0;i<_collages.length;i++)
             ChoiceChip(label: Text(_collages[i]), selected: _collage==i,
-              onSelected: _busy ? null : (_) => setState(() { _collage=i; _savedPath=null; })),
+              onSelected: _busy ? null : (_) { setState(() { _collage=i; _savedPath=null; }); _saveDraft(); },
         ]),
         const SizedBox(height: 14),
         RepaintBoundary(
