@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taj_mahal_sms/main.dart';
@@ -15,8 +16,6 @@ void main() {
     expect(find.text('دستیار کاری تاج محل'), findsOneWidget);
     expect(find.text('ورود به دفتر مخاطبین'), findsOneWidget);
   });
-}
-
 
   testWidgets('poster collage selector updates selected layout', (tester) async {
     await tester.view.physicalSize = const Size(900, 1800);
@@ -43,3 +42,4 @@ void main() {
     expect(find.text('کاسب‌ها'), findsOneWidget);
     expect(find.text('ارسال پیامک'), findsNothing);
   });
+}
