@@ -66,7 +66,7 @@ jobs:
           from pathlib import Path
           path = Path("android/app/src/main/AndroidManifest.xml")
           content = path.read_text()
-          permission = '<uses-permission android:name="android.permission.READ_CONTACTS"/>\\n    <uses-permission android:name="android.permission.READ_CALL_LOG"/>\\n    <uses-permission android:name="android.permission.READ_PHONE_STATE"/>'
+          permission = '<uses-permission android:name="android.permission.READ_CONTACTS"/>' + '\n    ' + '<uses-permission android:name="android.permission.READ_CALL_LOG"/>' + '\n    ' + '<uses-permission android:name="android.permission.READ_PHONE_STATE"/>'
           if permission not in content:
               content = content.replace('<manifest', '<manifest', 1)
               marker = 'xmlns:android="http://schemas.android.com/apk/res/android">'
