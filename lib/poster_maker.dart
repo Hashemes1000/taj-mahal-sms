@@ -128,7 +128,7 @@ class PropertyPhotoCollage extends StatelessWidget {
         break;
       case 5:
         layoutBody = Column(children: [
-          hero(0, compact ? 150 : 205),
+          hero(0, compact ? 180 : 245),
           if (count > 1) ...[
             const SizedBox(height: 5),
             _thumbs(List.generate(count - 1, (i) => i + 1), columns: 4, height: compact ? 42 : 54),
@@ -137,7 +137,7 @@ class PropertyPhotoCollage extends StatelessWidget {
         break;
       default:
         layoutBody = Column(children: [
-          hero(0, compact ? 150 : 220),
+          hero(0, compact ? 175 : 250),
           if (count > 1) ...[
             const SizedBox(height: 5),
             _thumbs(List.generate(count - 1, (i) => i + 1), columns: 3, height: compact ? 42 : 58),
@@ -394,20 +394,15 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
     );
   }
 
-  Widget _brandLine({bool compact = false}) => Column(
-        children: [
-          Text('TAJ MAHAL  |  V.I.P',
-              style: TextStyle(color: _current.text, fontWeight: FontWeight.w900,
-                  letterSpacing: _design == 9 ? 2.4 : 1.1,
-                  fontSize: compact ? 10 : 13)),
-          const SizedBox(height: 3),
-          Text('اسماعیلی | مشاور تخصصی خرید و فروش منطقه ۲ و ۵',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: _current.text, fontSize: compact ? 8 : 10, fontWeight: FontWeight.w700)),
-          Text('املاک تاج محل | شعبه پونک، میرزابابایی',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: _current.text.withOpacity(.8), fontSize: compact ? 7 : 9)),
-        ],
+  Widget _brandLine({bool compact = false}) => Text(
+        'تاج محل پونک',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: _current.text,
+          fontWeight: FontWeight.w900,
+          letterSpacing: .2,
+          fontSize: compact ? 12 : 18,
+        ),
       );
 
   Widget _posterBody() {
@@ -440,10 +435,10 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
         children.addAll([Container(padding: const EdgeInsets.symmetric(vertical: 7), decoration: BoxDecoration(color: style.accent.withOpacity(.16), borderRadius: BorderRadius.circular(8)), child: _brandLine()), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 8), _details(), const Spacer(), Icon(Icons.auto_awesome, color: style.accent)]);
         break;
       case 8: // Minimal
-        children.addAll([Align(alignment: Alignment.centerRight, child: Text('TAJ MAHAL / PROPERTY', style: TextStyle(color: style.accent, fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.bold))), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 10), _details(), const Spacer(), Divider(color: style.accent), _brandLine(compact: true)]);
+        children.addAll([Align(alignment: Alignment.centerRight, child: Text('تاج محل پونک', style: TextStyle(color: style.accent, fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.bold))), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 10), _details(), const Spacer(), Divider(color: style.accent), _brandLine(compact: true)]);
         break;
       default: // Editorial magazine
-        children.addAll([Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: Text('PROPERTY\nJOURNAL', style: TextStyle(color: style.accent, fontSize: 16, height: .95, fontWeight: FontWeight.w900, letterSpacing: 1.1))), Expanded(child: Align(alignment: Alignment.centerLeft, child: _brandLine(compact: true)))]), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 8), Text(_location.text.trim().isEmpty ? 'پیشنهاد ویژه تاج محل' : _location.text.trim(), style: TextStyle(color: style.text, fontSize: 20, fontWeight: FontWeight.w900)), const SizedBox(height: 4), _details(compact: true), const Spacer(), Divider(color: style.accent), Text('CURATED BY TAJ MAHAL V.I.P', textAlign: TextAlign.center, style: TextStyle(color: style.accent, fontSize: 7, letterSpacing: 1.4))]);
+        children.addAll([Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: Text('PROPERTY\nJOURNAL', style: TextStyle(color: style.accent, fontSize: 16, height: .95, fontWeight: FontWeight.w900, letterSpacing: 1.1))), Expanded(child: Align(alignment: Alignment.centerLeft, child: _brandLine(compact: true)))]), const SizedBox(height: 8), _photoGrid(), const SizedBox(height: 8), Text(_location.text.trim().isEmpty ? 'پیشنهاد ویژه تاج محل' : _location.text.trim(), style: TextStyle(color: style.text, fontSize: 20, fontWeight: FontWeight.w900)), const SizedBox(height: 4), _details(compact: true), const Spacer(), Divider(color: style.accent), const SizedBox.shrink()]);
     }
 
     return Container(
@@ -454,7 +449,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
             ? Border.all(color: style.accent, width: 1.3)
             : null,
       ),
-      padding: EdgeInsets.all(_design == 9 ? 10 : 13),
+      padding: EdgeInsets.all(_design == 9 ? 7 : 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }
