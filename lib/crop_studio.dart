@@ -163,7 +163,7 @@ class _CropStudioPageState extends State<CropStudioPage> {
     final files = <XFile>[];
     for (var i = 0; i < _outputs.length; i++) {
       final item = _outputs[i];
-      final path = '${folder.path}/${DateTime.now().microsecondsSinceEpoch}_$i_${item.name}';
+      final path = '${folder.path}/${DateTime.now().microsecondsSinceEpoch}_${i}_${item.name}';
       final file = File(path);
       await file.writeAsBytes(item.bytes, flush: true);
       files.add(XFile(file.path, mimeType: 'image/png'));
