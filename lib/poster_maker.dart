@@ -178,7 +178,6 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   static const _designs = ['کلاسیک متوازن', 'تیتر بزرگ', 'مجله‌ای دو ستونه', 'قاب لوکس', 'قطری مدرن', 'نشان اختصاصی', 'شبکه منظم', 'مینیمال خلوت', 'VIP تشریفاتی', 'مجله معماری'];
   static const _collages = ['عکس اصلی بزرگ', 'شبکه‌ای منظم', 'مجله‌ای نامتقارن', 'سه‌تایی افقی', 'قاب دو ستونه', 'عکس اصلی و دو فرعی'];
   bool _busy = false;
-  String? _savedPath;
   bool _restoringDraft = true;
   static const _draftKey = 'taj_mahal_studio_poster_draft';
 
@@ -346,7 +345,6 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
           if (_photos.length >= 10) break;
           if (!known.contains(item.path)) _photos.add(File(item.path));
         }
-        _savedPath = null;
       });
       _saveDraft();
       if (_photos.length >= 10 && picked.length + _photos.length > 10) {
@@ -397,7 +395,6 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       );
       await file.writeAsBytes(bytes, flush: true);
       if (!mounted) return;
-      setState(() => _savedPath = file.path);
       if (share) {
         await Share.shareXFiles(
           [XFile(file.path, mimeType: 'image/png')],
@@ -803,14 +800,15 @@ class _LosslessBlackCropPageState extends State<LosslessBlackCropPage> {
   bool _didCrop = false;
 
   bool _isDark(img.Pixel pixel) =>
-      pixel.a > 0 && pixel.r <= 22 && pixel.g <= 22 && pixel.b <= 22;
+      pixel.a < 16 ||
+      (pixel.r <= 32 && pixel.g <= 32 && pixel.b <= 32);
 
   bool _mostlyDarkRow(img.Image image, int y) {
     var dark = 0;
     for (var x = 0; x < image.width; x++) {
       if (_isDark(image.getPixel(x, y))) dark++;
     }
-    return dark / image.width >= 0.995;
+    return dark / image.width >= 0.985;
   }
 
   bool _mostlyDarkColumn(img.Image image, int x) {
@@ -818,7 +816,7 @@ class _LosslessBlackCropPageState extends State<LosslessBlackCropPage> {
     for (var y = 0; y < image.height; y++) {
       if (_isDark(image.getPixel(x, y))) dark++;
     }
-    return dark / image.height >= 0.995;
+    return dark / image.height >= 0.985;
   }
 
   Future<void> _chooseAndCrop() async {
@@ -962,6 +960,14 @@ class _LosslessBlackCropPageState extends State<LosslessBlackCropPage> {
                 : 'حاشیه سیاه قابل تشخیص پیدا نشد؛ عکس بدون برش حفظ شد.',
             textAlign: TextAlign.center,
           ),
+          if (_savedPath != null) ...[
+            const SizedBox(height: 8),
+            SelectableText(
+              'مسیر ذخیره: $_savedPath',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _save,
