@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'poster_maker.dart';
+import 'crop_studio.dart';
 import 'craftsmen.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -96,6 +97,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ('مخاطبان', Icons.people_alt_outlined),
     ('کاسب‌ها', Icons.storefront_outlined),
     ('پوستر ساز', Icons.photo_size_select_actual_outlined),
+    ('کراپ عکس‌ها', Icons.crop),
     ('گزارش‌ها', Icons.analytics_outlined),
     ('تنظیمات', Icons.settings_outlined),
   ];
@@ -272,8 +274,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               contacts: contacts.map((contact) => contact.toMap()).toList(),
             ),
             const PosterMakerPage(),
-            SectionView(title: pages[4].$1, icon: pages[4].$2),
+            const CropStudioPage(),
             SectionView(title: pages[5].$1, icon: pages[5].$2),
+            SectionView(title: pages[6].$1, icon: pages[6].$2),
           ],
         ),
       ),
