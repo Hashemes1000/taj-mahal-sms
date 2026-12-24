@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -610,6 +611,22 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        Card(
+          child: ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFE1F2ED),
+              child: Icon(Icons.auto_fix_high, color: Color(0xFF167C68)),
+            ),
+            title: const Text('کراپ هوشمند حاشیه‌های سیاه عکس',
+                style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('فقط حاشیه سیاه را حذف کن؛ بدون کوچک‌کردن یا فشرده‌سازی عکس'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: _busy ? null : () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const LosslessBlackCropPage()),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         const Text('ساخت پوستر فایل ملک',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 5),
@@ -759,4 +776,205 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
       ],
     );
   }
+}
+
+
+/// Removes only contiguous, almost completely black outer rows and columns.
+/// The crop is pixel-based: it never scales the remaining image. PNG output
+/// keeps the decoded pixel values losslessly (the original JPEG compression,
+/// if any, cannot be reversed).
+class LosslessBlackCropPage extends StatefulWidget {
+  const LosslessBlackCropPage({super.key});
+
+  @override
+  State<LosslessBlackCropPage> createState() => _LosslessBlackCropPageState();
+}
+
+class _LosslessBlackCropPageState extends State<LosslessBlackCropPage> {
+  final ImagePicker _picker = ImagePicker();
+  Uint8List? _croppedBytes;
+  String? _sourceName;
+  String? _savedPath;
+  int? _originalWidth;
+  int? _originalHeight;
+  int? _croppedWidth;
+  int? _croppedHeight;
+  bool _busy = false;
+  bool _didCrop = false;
+
+  bool _isDark(img.Pixel pixel) =>
+      pixel.a > 0 && pixel.r <= 22 && pixel.g <= 22 && pixel.b <= 22;
+
+  bool _mostlyDarkRow(img.Image image, int y) {
+    var dark = 0;
+    for (var x = 0; x < image.width; x++) {
+      if (_isDark(image.getPixel(x, y))) dark++;
+    }
+    return dark / image.width >= 0.995;
+  }
+
+  bool _mostlyDarkColumn(img.Image image, int x) {
+    var dark = 0;
+    for (var y = 0; y < image.height; y++) {
+      if (_isDark(image.getPixel(x, y))) dark++;
+    }
+    return dark / image.height >= 0.995;
+  }
+
+  Future<void> _chooseAndCrop() async {
+    try {
+      final picked = await _picker.pickImage(source: ImageSource.gallery);
+      if (picked == null) return;
+      setState(() {
+        _busy = true;
+        _savedPath = null;
+      });
+      final bytes = await File(picked.path).readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) throw StateError('فرمت عکس قابل خواندن نیست.');
+      final oriented = img.bakeOrientation(decoded);
+      var left = 0;
+      var top = 0;
+      var right = oriented.width;
+      var bottom = oriented.height;
+
+      while (top < bottom - 1 && _mostlyDarkRow(oriented, top)) top++;
+      while (bottom > top + 1 && _mostlyDarkRow(oriented, bottom - 1)) bottom--;
+      while (left < right - 1 && _mostlyDarkColumn(oriented, left)) left++;
+      while (right > left + 1 && _mostlyDarkColumn(oriented, right - 1)) right--;
+
+      // Reject over-aggressive detection; never remove most of a real photo.
+      if ((right - left) < oriented.width * 0.55 ||
+          (bottom - top) < oriented.height * 0.55) {
+        left = 0;
+        top = 0;
+        right = oriented.width;
+        bottom = oriented.height;
+      }
+
+      final cropped = img.copyCrop(
+        oriented,
+        x: left,
+        y: top,
+        width: right - left,
+        height: bottom - top,
+      );
+      final png = Uint8List.fromList(img.encodePng(cropped));
+      if (!mounted) return;
+      setState(() {
+        _croppedBytes = png;
+        _sourceName = picked.name;
+        _originalWidth = oriented.width;
+        _originalHeight = oriented.height;
+        _croppedWidth = cropped.width;
+        _croppedHeight = cropped.height;
+        _didCrop = left != 0 || top != 0 ||
+            right != oriented.width || bottom != oriented.height;
+        _busy = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('پردازش عکس انجام نشد: $error')),
+      );
+    }
+  }
+
+  Future<void> _save() async {
+    final bytes = _croppedBytes;
+    if (bytes == null) return;
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File(
+        '${directory.path}/taj_mahal_crop_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(bytes, flush: true);
+      if (!mounted) return;
+      setState(() => _savedPath = file.path);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('عکس کراپ‌شده با خروجی PNG بدون افت اضافه ذخیره شد.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ذخیره عکس ناموفق بود: $error')),
+      );
+    }
+  }
+
+  Future<void> _share() async {
+    final bytes = _croppedBytes;
+    if (bytes == null) return;
+    final directory = await getApplicationDocumentsDirectory();
+    final file = File(
+      '${directory.path}/taj_mahal_crop_share.png',
+    );
+    await file.writeAsBytes(bytes, flush: true);
+    await Share.shareXFiles([XFile(file.path, mimeType: 'image/png')]);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('کراپ هوشمند عکس')),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(14),
+            child: Text(
+              'این ابزار فقط نوارهای سیاهِ چسبیده به لبه‌های عکس را حذف می‌کند. عکس بزرگ‌نمایی یا فشرده نمی‌شود و خروجی PNG با حفظ پیکسل‌های باقی‌مانده ساخته می‌شود.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _busy ? null : _chooseAndCrop,
+          icon: const Icon(Icons.photo_library_outlined),
+          label: Text(_busy ? 'در حال بررسی عکس...' : 'انتخاب عکس و حذف حاشیه سیاه'),
+        ),
+        if (_busy) ...[
+          const SizedBox(height: 20),
+          const Center(child: CircularProgressIndicator()),
+        ],
+        if (_croppedBytes != null) ...[
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.memory(_croppedBytes!, fit: BoxFit.contain),
+          ),
+          const SizedBox(height: 10),
+          Text('عکس: ${_sourceName ?? ''}', textAlign: TextAlign.center),
+          Text(
+            'ابعاد اصلی: ${_originalWidth} × ${_originalHeight} پیکسل',
+            textAlign: TextAlign.center,
+          ),
+          Text(
+            'ابعاد خروجی: ${_croppedWidth} × ${_croppedHeight} پیکسل',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          Text(
+            _didCrop
+                ? 'حاشیه سیاه شناسایی و حذف شد.'
+                : 'حاشیه سیاه قابل تشخیص پیدا نشد؛ عکس بدون برش حفظ شد.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _save,
+            icon: const Icon(Icons.save_alt),
+            label: const Text('ذخیره عکس با کیفیت اصلی'),
+          ),
+          OutlinedButton.icon(
+            onPressed: _share,
+            icon: const Icon(Icons.share_outlined),
+            label: const Text('اشتراک‌گذاری عکس کراپ‌شده'),
+          ),
+        ],
+      ],
+    ),
+  );
 }
