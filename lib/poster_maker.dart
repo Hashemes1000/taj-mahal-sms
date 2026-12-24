@@ -178,6 +178,7 @@ class _PosterMakerPageState extends State<PosterMakerPage> {
   static const _designs = ['کلاسیک متوازن', 'تیتر بزرگ', 'مجله‌ای دو ستونه', 'قاب لوکس', 'قطری مدرن', 'نشان اختصاصی', 'شبکه منظم', 'مینیمال خلوت', 'VIP تشریفاتی', 'مجله معماری'];
   static const _collages = ['عکس اصلی بزرگ', 'شبکه‌ای منظم', 'مجله‌ای نامتقارن', 'سه‌تایی افقی', 'قاب دو ستونه', 'عکس اصلی و دو فرعی'];
   bool _busy = false;
+  String? _savedPath;
   bool _restoringDraft = true;
   static const _draftKey = 'taj_mahal_studio_poster_draft';
 
