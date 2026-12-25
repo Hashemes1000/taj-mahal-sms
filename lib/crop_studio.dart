@@ -47,7 +47,7 @@ class _CropStudioPageState extends State<CropStudioPage> {
 
     if (_frame != 0) {
       final color = _frameColors[_frame];
-      final border = (_thickness * 3).clamp(3, 18);
+      final border = (_thickness * 3).clamp(3, 18).toInt();
       img.drawRect(result, x1: 0, y1: 0, x2: result.width - 1, y2: result.height - 1,
         color: img.ColorRgba8((color >> 16) & 255, (color >> 8) & 255, color & 255, 255),
         thickness: border);
@@ -181,7 +181,7 @@ class _CropStudioPageState extends State<CropStudioPage> {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'برش فعلی از مرکز تصویر انجام می‌شود؛ تشخیص سوژه با هوش مصنوعی در این نسخه فعال نیست. خروجی PNG است.',
+                    'نسبت اصلی عکس حفظ می‌شود؛ اندازه ضلع بلند حداکثر ۱۹۲۰ پیکسل و خروجی JPG با کیفیت ۹۰٪ است.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
@@ -277,13 +277,6 @@ class _CropStudioPageState extends State<CropStudioPage> {
       ),
     );
   }
-}
-
-class _CropPreset {
-  const _CropPreset(this.label, this.ratio, this.ratioLabel);
-  final String label;
-  final double? ratio;
-  final String ratioLabel;
 }
 
 class _CropOutput {
