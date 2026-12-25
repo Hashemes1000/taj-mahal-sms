@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -15,16 +16,6 @@ class CropStudioPage extends StatefulWidget {
 }
 
 class _CropStudioPageState extends State<CropStudioPage> {
-  static const _presets = <_CropPreset>[
-    _CropPreset('اصل عکس', null, 'بدون برش'),
-    _CropPreset('مربع', 1, '۱:۱'),
-    _CropPreset('پوستر', 4 / 5, '۴:۵'),
-    _CropPreset('استوری', 9 / 16, '۹:۱۶'),
-    _CropPreset('عریض', 16 / 9, '۱۶:۹'),
-    _CropPreset('افقی', 3 / 2, '۳:۲'),
-    _CropPreset('عمودی', 3 / 4, '۳:۴'),
-    _CropPreset('آگهی', 5 / 4, '۵:۴'),
-  ];
   static const _frameNames = ['بدون قاب', 'سفید', 'مشکی', 'تیفانی', 'طلایی'];
   static const _frameColors = [
     0x00000000,
@@ -34,7 +25,6 @@ class _CropStudioPageState extends State<CropStudioPage> {
     0xFFD4AF62,
   ];
 
-  int _preset = 0;
   int _frame = 0;
   int _thickness = 2;
   bool _busy = false;
@@ -42,63 +32,32 @@ class _CropStudioPageState extends State<CropStudioPage> {
   int _total = 0;
   final List<_CropOutput> _outputs = [];
 
-  Future<Uint8List> _render(XFile source, _CropPreset preset) async {
+  Future<Uint8List> _render(XFile source) async {
     final bytes = await File(source.path).readAsBytes();
     final decoded = img.decodeImage(bytes);
     if (decoded == null) throw StateError('فرمت عکس خوانده نشد');
     final original = img.bakeOrientation(decoded);
     var result = original;
-    final ratio = preset.ratio;
-    if (ratio != null) {
-      final sourceRatio = original.width / original.height;
-      final width = sourceRatio > ratio
-          ? (original.height * ratio).round()
-          : original.width;
-      final height = sourceRatio > ratio
-          ? original.height
-          : (original.width / ratio).round();
-      result = img.copyCrop(
-        original,
-        x: (original.width - width) ~/ 2,
-        y: (original.height - height) ~/ 2,
-        width: width,
-        height: height,
-      );
+    final longest = original.width > original.height ? original.width : original.height;
+    if (longest > 1920) {
+      result = img.copyResize(original,
+        width: (original.width * 1920 / longest).round(),
+        height: (original.height * 1920 / longest).round());
     }
 
-    final padding = _frame == 0 ? 0 : _thickness * 8;
-    if (padding > 0) {
+    if (_frame != 0) {
       final color = _frameColors[_frame];
-      final canvas = img.Image(
-        width: result.width + padding * 2,
-        height: result.height + padding * 2,
-        numChannels: 4,
-      );
-      img.fill(
-        canvas,
-        color: img.ColorRgba8(
-          (color >> 16) & 255,
-          (color >> 8) & 255,
-          color & 255,
-          255,
-        ),
-      );
-      img.compositeImage(canvas, result, dstX: padding, dstY: padding);
-      // A subtle inner keyline makes the selected frame look intentional.
-      if (_frame == 4 && padding >= 16) {
-        img.drawRect(
-          canvas,
-          x1: 3,
-          y1: 3,
-          x2: canvas.width - 4,
-          y2: canvas.height - 4,
-          color: img.ColorRgba8(255, 244, 211, 255),
-          thickness: 1,
-        );
+      final border = (_thickness * 3).clamp(3, 18);
+      img.drawRect(result, x1: 0, y1: 0, x2: result.width - 1, y2: result.height - 1,
+        color: img.ColorRgba8((color >> 16) & 255, (color >> 8) & 255, color & 255, 255),
+        thickness: border);
+      if (_frame == 4 && border >= 6) {
+        img.drawRect(result, x1: border + 2, y1: border + 2,
+          x2: result.width - border - 3, y2: result.height - border - 3,
+          color: img.ColorRgba8(255, 244, 211, 255), thickness: 1);
       }
-      result = canvas;
     }
-    return Uint8List.fromList(img.encodePng(result));
+    return Uint8List.fromList(img.encodeJpg(result, quality: 90));
   }
 
   String _safeName(String value) {
@@ -107,42 +66,39 @@ class _CropStudioPageState extends State<CropStudioPage> {
     return base.replaceAll(RegExp(r'[^\w\u0600-\u06FF-]+'), '_');
   }
 
-  Future<void> _choose({required bool allSizes}) async {
+  Future<void> _choose() async {
     try {
       final selected = await ImagePicker().pickMultiImage();
       if (selected.isEmpty || !mounted) return;
-      final chosenPresets = allSizes ? _presets : [_presets[_preset]];
       setState(() {
         _busy = true;
         _done = 0;
-        _total = selected.length * chosenPresets.length;
+        _total = selected.length;
         _outputs.clear();
       });
 
       for (final source in selected) {
-        for (final preset in chosenPresets) {
-          try {
-            final bytes = await _render(source, preset);
-            final decoded = img.decodePng(bytes);
+        try {
+            final bytes = await _render(source);
+            final decoded = img.decodeJpg(bytes);
             if (!mounted) return;
             setState(() {
               _outputs.add(_CropOutput(
-                name: '${_safeName(source.name)}_${preset.fileTag}.png',
+                name: '${_safeName(source.name)}_standard.jpg',
                 bytes: bytes,
                 width: decoded?.width ?? 0,
                 height: decoded?.height ?? 0,
-                preset: preset.label,
+                preset: 'استاندارد • حفظ کادر اصلی',
                 framed: _frame != 0,
               ));
               _done++;
             });
-          } catch (error) {
-            if (!mounted) return;
-            setState(() => _done++);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('خطا در ${source.name}: $error')),
-            );
-          }
+        } catch (error) {
+          if (!mounted) return;
+          setState(() => _done++);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('خطا در ${source.name}: $error')),
+          );
         }
       }
     } catch (error) {
@@ -166,17 +122,21 @@ class _CropStudioPageState extends State<CropStudioPage> {
       final path = '${folder.path}/${DateTime.now().microsecondsSinceEpoch}_${i}_${item.name}';
       final file = File(path);
       await file.writeAsBytes(item.bytes, flush: true);
-      files.add(XFile(file.path, mimeType: 'image/png'));
+      files.add(XFile(file.path, mimeType: 'image/jpeg'));
     }
     return files;
   }
 
   Future<void> _saveAll() async {
     try {
-      final files = await _writeFiles();
+      if (!await Gal.hasAccess()) await Gal.requestAccess();
+      if (!await Gal.hasAccess()) throw StateError('اجازه دسترسی به گالری داده نشد');
+      for (final item in _outputs) {
+        await Gal.putImageBytes(item.bytes, name: item.name, album: 'Taj Mahal Studio');
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${files.length} تصویر در پوشه داخلی برنامه ذخیره شد؛ برای انتقال به گالری از اشتراک‌گذاری استفاده کن.')),
+        SnackBar(content: Text('${_outputs.length} عکس در گالری ذخیره شد.')),
       );
     } catch (error) {
       if (mounted) {
@@ -215,7 +175,7 @@ class _CropStudioPageState extends State<CropStudioPage> {
                   Icon(Icons.auto_awesome_mosaic, size: 32, color: Color(0xFF167C68)),
                   SizedBox(height: 8),
                   Text(
-                    'یک عکس یا چند عکس را انتخاب کن و در اندازه‌های آماده خروجی بگیر.',
+                    'هر عکس فقط یک خروجی استاندارد می‌گیرد؛ نسبت اصلی حفظ و ضلع بلند تا ۱۹۲۰ پیکسل تنظیم می‌شود.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
@@ -228,21 +188,6 @@ class _CropStudioPageState extends State<CropStudioPage> {
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          const Text('اندازه خروجی', style: TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            children: List.generate(_presets.length, (index) {
-              final item = _presets[index];
-              return ChoiceChip(
-                label: Text('${item.label}  ${item.ratioLabel}'),
-                selected: _preset == index,
-                onSelected: _busy ? null : (_) => setState(() => _preset = index),
-              );
-            }),
           ),
           const SizedBox(height: 14),
           const Text('قاب دور عکس', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -277,15 +222,9 @@ class _CropStudioPageState extends State<CropStudioPage> {
           ],
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: _busy ? null : () => _choose(allSizes: false),
+            onPressed: _busy ? null : _choose,
             icon: const Icon(Icons.crop),
-            label: Text('انتخاب عکس و ساخت: ${_presets[_preset].label}'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : () => _choose(allSizes: true),
-            icon: const Icon(Icons.collections),
-            label: const Text('ساخت همه اندازه‌ها برای هر عکس'),
+            label: const Text('انتخاب عکس‌ها و ساخت خروجی استاندارد'),
           ),
           if (_busy) ...[
             const SizedBox(height: 12),
@@ -326,7 +265,7 @@ class _CropStudioPageState extends State<CropStudioPage> {
             FilledButton.icon(
               onPressed: _busy ? null : _saveAll,
               icon: const Icon(Icons.save_alt),
-              label: const Text('ذخیره همه در حافظه برنامه'),
+              label: const Text('ذخیره همه عکس‌ها در گالری'),
             ),
             OutlinedButton.icon(
               onPressed: _busy ? null : _shareAll,
@@ -345,9 +284,6 @@ class _CropPreset {
   final String label;
   final double? ratio;
   final String ratioLabel;
-  String get fileTag => ratio == null
-      ? 'original'
-      : ratioLabel.replaceAll(':', 'x');
 }
 
 class _CropOutput {
