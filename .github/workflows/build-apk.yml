@@ -2,6 +2,8 @@ name: Build Android APK
 
 on:
   push:
+    branches: [main, 'feature/**']
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -21,13 +23,104 @@ jobs:
           cache: true
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.tajmahal .
+      - name: Set unique TAJ MAHAL STUDIO Android identity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          expected = "com.tajmahal.studio"
+          gradle_files = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
+          gradle = next((p for p in gradle_files if p.exists()), None)
+          if gradle is None:
+              raise SystemExit("Android app Gradle file not found")
+          content = gradle.read_text()
+          content, ns_count = re.subn(
+              r'(?m)^(\s*namespace\s*(?:=\s*)?)[\'"][^\'"]+[\'"]',
+              lambda m: m.group(1) + '"' + expected + '"', content, count=1)
+          content, app_count = re.subn(
+              r'(?m)^(\s*applicationId\s*(?:=\s*)?)[\'"][^\'"]+[\'"]',
+              lambda m: m.group(1) + '"' + expected + '"', content, count=1)
+          if ns_count != 1 or app_count != 1:
+              raise SystemExit(f"Could not set namespace/applicationId (namespace={ns_count}, applicationId={app_count})")
+          gradle.write_text(content)
+          activity_files = list(Path("android/app/src/main").rglob("MainActivity.kt")) + list(Path("android/app/src/main").rglob("MainActivity.java"))
+          if not activity_files:
+              raise SystemExit("MainActivity source file not found")
+          for activity in activity_files:
+              source = activity.read_text()
+              source, count = re.subn(r'(?m)^package\s+[\w.]+', "package " + expected, source, count=1)
+              if count != 1:
+                  raise SystemExit(f"Could not update package declaration in {activity}")
+              if activity.suffix == ".kt":
+                  activity.write_text("""package com.tajmahal.studio
+
+          import android.provider.CallLog
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+
+          class MainActivity : FlutterActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tajmahal.studio/call_log")
+                      .setMethodCallHandler { call, result ->
+                          if (call.method != "outgoingCalls") {
+                              result.notImplemented()
+                          } else {
+                              try {
+                                  val rows = mutableListOf<Map<String, Any?>>()
+                                  val projection = arrayOf(
+                                      CallLog.Calls.NUMBER,
+                                      CallLog.Calls.DATE,
+                                      CallLog.Calls.DURATION
+                                  )
+                                  val cursor = contentResolver.query(
+                                      CallLog.Calls.CONTENT_URI,
+                                      projection,
+                                      CallLog.Calls.TYPE + "=?",
+                                      arrayOf(CallLog.Calls.OUTGOING_TYPE.toString()),
+                                      CallLog.Calls.DATE + " DESC"
+                                  )
+                                  cursor?.use {
+                                      val numberIndex = it.getColumnIndexOrThrow(CallLog.Calls.NUMBER)
+                                      val dateIndex = it.getColumnIndexOrThrow(CallLog.Calls.DATE)
+                                      val durationIndex = it.getColumnIndexOrThrow(CallLog.Calls.DURATION)
+                                      while (it.moveToNext()) {
+                                          rows.add(mapOf(
+                                              "number" to it.getString(numberIndex),
+                                              "timestamp" to it.getLong(dateIndex),
+                                              "duration" to it.getLong(durationIndex)
+                                          ))
+                                      }
+                                  }
+                                  result.success(rows)
+                              } catch (error: SecurityException) {
+                                  result.error("PERMISSION_DENIED", error.message, null)
+                              } catch (error: Exception) {
+                                  result.error("CALL_LOG_ERROR", error.message, null)
+                              }
+                          }
+                      }
+              }
+          }
+          """)
+              else:
+                  activity.write_text(source)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          xml, count = re.subn(r'android:label="[^"]*"', 'android:label="TAJ MAHAL STUDIO"', xml, count=1)
+          if count != 1:
+              raise SystemExit("Could not set Android launcher label")
+          manifest.write_text(xml)
+          print("Android identity fixed:", expected)
+          PY
       - name: Add contacts permission
         run: |
           python3 - <<'PY'
           from pathlib import Path
           path = Path("android/app/src/main/AndroidManifest.xml")
           content = path.read_text()
-          permission = '<uses-permission android:name="android.permission.READ_CONTACTS"/>'
+          permission = '<uses-permission android:name="android.permission.READ_CONTACTS"/>' + '\n    ' + '<uses-permission android:name="android.permission.READ_CALL_LOG"/>' + '\n    ' + '<uses-permission android:name="android.permission.READ_PHONE_STATE"/>'
           if permission not in content:
               content = content.replace('<manifest', '<manifest', 1)
               marker = 'xmlns:android="http://schemas.android.com/apk/res/android">'
@@ -42,9 +135,17 @@ jobs:
         run: flutter test
       - name: Build APK
         run: flutter build apk --release
+      - name: Verify APK package and launcher name
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -F "package: name='com.tajmahal.studio'" /tmp/apk-badging.txt
+          grep -F "application-label:'TAJ MAHAL STUDIO'" /tmp/apk-badging.txt
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: taj-mahal-sms-android-apk
+          name: taj-mahal-studio-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error

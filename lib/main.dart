@@ -1,22 +1,25 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'poster_maker.dart';
+import 'crop_studio.dart';
+import 'craftsmen.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const TajMahalSmsApp());
+  runApp(const TajMahalStudioApp());
 }
 
-class TajMahalSmsApp extends StatelessWidget {
-  const TajMahalSmsApp({super.key});
+class TajMahalStudioApp extends StatelessWidget {
+  const TajMahalStudioApp({super.key});
 
   static const Color brand = Color(0xFF167C68);
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'TAJ MAHAL SMS',
+        title: 'TAJ MAHAL STUDIO',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -81,18 +84,20 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int selectedIndex = 0;
   bool isSyncing = false;
   String selectedCategory = 'همه';
   String searchText = '';
   List<ContactRecord> contacts = [];
 
-  static const categories = ['همه', 'خرید', 'کاسب', 'مالک'];
+  static const categories = ['همه', 'مشتری', 'خرید', 'کاسب', 'مالک'];
   static const pages = [
     ('داشبورد', Icons.dashboard_outlined),
     ('مخاطبان', Icons.people_alt_outlined),
-    ('ارسال پیامک', Icons.sms_outlined),
+    ('کاسب‌ها', Icons.storefront_outlined),
+    ('پوستر ساز', Icons.photo_size_select_actual_outlined),
+    ('کراپ عکس‌ها', Icons.crop),
     ('گزارش‌ها', Icons.analytics_outlined),
     ('تنظیمات', Icons.settings_outlined),
   ];
@@ -100,12 +105,28 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadContacts();
+  }
+
+  @override
+  void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state == AppLifecycleState.resumed && mounted && !isSyncing) {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('taj_mahal_contacts_sync_enabled') == true) _syncContacts();
+    }
   }
 
   Future<void> _loadContacts() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('taj_mahal_sms_contacts');
+    final raw = prefs.getString('taj_mahal_studio_contacts') ?? prefs.getString('taj_mahal_sms_contacts');
+    if (raw != null && prefs.getString('taj_mahal_studio_contacts') == null) {
+      await prefs.setString('taj_mahal_studio_contacts', raw);
+      await prefs.remove('taj_mahal_sms_contacts');
+    }
     if (raw == null || !mounted) return;
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
@@ -125,7 +146,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _saveContacts(List<ContactRecord> value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      'taj_mahal_sms_contacts',
+      'taj_mahal_studio_contacts',
       jsonEncode(value.map((contact) => contact.toMap()).toList()),
     );
   }
@@ -145,6 +166,7 @@ class _HomePageState extends State<HomePage> {
     ].join(' '));
 
     final result = <String>[];
+    if (searchable.contains('مشتری')) result.add('مشتری');
     if (searchable.contains('خرید')) result.add('خرید');
     if (searchable.contains('کاسب')) result.add('کاسب');
     if (searchable.contains('مالک')) result.add('مالک');
@@ -161,6 +183,8 @@ class _HomePageState extends State<HomePage> {
         _message('مجوز دسترسی به مخاطبین داده نشد. از تنظیمات گوشی مجوز مخاطبین را فعال کنید.');
         return;
       }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('taj_mahal_contacts_sync_enabled', true);
 
       final phoneContacts = await FlutterContacts.getAll(
         properties: {
@@ -224,28 +248,37 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final current = pages[selectedIndex];
     return Scaffold(
       appBar: AppBar(
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('TAJ MAHAL SMS',
+            Text('TAJ MAHAL STUDIO',
                 style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5)),
-            Text('سامانه مدیریت پیامک املاک تاج محل',
+            Text('استودیوی ارتباطات و تبلیغات املاک تاج محل',
                 style: TextStyle(fontSize: 11, color: Colors.black54)),
           ],
         ),
       ),
       body: SafeArea(
-        child: selectedIndex == 0
-            ? DashboardView(
-                contactCount: contacts.length,
-                onOpenContacts: () => setState(() => selectedIndex = 1),
-              )
-            : selectedIndex == 1
-                ? _contactsView()
-                : SectionView(title: current.$1, icon: current.$2),
+        // Keep every tab mounted so changing tabs does not dispose the poster draft.
+        child: IndexedStack(
+          index: selectedIndex,
+          children: [
+            DashboardView(
+              contactCount: contacts.length,
+              onOpenContacts: () => setState(() => selectedIndex = 1),
+            ),
+            _contactsView(),
+            CraftsmenPage(
+              contacts: contacts.map((contact) => contact.toMap()).toList(),
+            ),
+            const PosterMakerPage(),
+            const CropStudioPage(),
+            SectionView(title: pages[5].$1, icon: pages[5].$2),
+            SectionView(title: pages[6].$1, icon: pages[6].$2),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -358,7 +391,7 @@ class _HomePageState extends State<HomePage> {
                         leading: CircleAvatar(
                           backgroundColor: const Color(0xFFE1F2ED),
                           child: Icon(Icons.person_outline,
-                              color: TajMahalSmsApp.brand),
+                              color: TajMahalStudioApp.brand),
                         ),
                         title: Text(contact.name,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -417,13 +450,13 @@ class DashboardView extends StatelessWidget {
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('پنل پیامکی تاج محل',
+                Text('دستیار کاری تاج محل',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.bold)),
                 SizedBox(height: 8),
-                Text('مدیریت مخاطبان و ارتباط هوشمند با مشتریان',
+                Text('مدیریت مخاطبین، کاسب‌ها و ساخت پوستر ملک',
                     style: TextStyle(color: Colors.white70)),
               ],
             ),
@@ -440,16 +473,8 @@ class DashboardView extends StatelessWidget {
                   label: 'مخاطبان دسته‌بندی‌شده',
                   value: contactCount.toString(),
                   icon: Icons.people_outline),
-              const StatCard(
-                  label: 'کمپین‌ها', value: '۰', icon: Icons.campaign_outlined),
-              const StatCard(
-                  label: 'پیامک‌های ارسال‌شده',
-                  value: '۰',
-                  icon: Icons.send_outlined),
-              const StatCard(
-                  label: 'ارسال ناموفق',
-                  value: '۰',
-                  icon: Icons.error_outline),
+              StatCard(label: 'کاسب‌ها', value: contactCount.toString(), icon: Icons.storefront_outlined),
+              const StatCard(label: 'پوستر ساز', value: 'آماده', icon: Icons.photo_size_select_actual_outlined),
             ],
           ),
           const SizedBox(height: 16),
@@ -463,7 +488,7 @@ class DashboardView extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'برای دریافت مخاطبین، وارد بخش مخاطبان شوید و دسترسی مخاطبین گوشی را تأیید کنید. فقط موارد دارای برچسب خرید، کاسب یا مالک وارد برنامه می‌شوند.',
+                'مخاطبین دارای عنوان خرید، کاسب یا مالک به‌صورت خودکار دسته‌بندی می‌شوند. بخش کاسب‌ها تعداد تماس‌های خروجی را از سابقه تماس اندروید می‌خواند.',
               ),
             ),
           ),
@@ -492,7 +517,7 @@ class StatCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, color: TajMahalSmsApp.brand),
+                Icon(icon, color: TajMahalStudioApp.brand),
                 const SizedBox(height: 10),
                 Text(value,
                     style: const TextStyle(
@@ -518,7 +543,7 @@ class SectionView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: TajMahalSmsApp.brand),
+            Icon(icon, size: 48, color: TajMahalStudioApp.brand),
             const SizedBox(height: 12),
             Text(title,
                 style:
